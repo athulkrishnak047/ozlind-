@@ -29,6 +29,7 @@ describe("buildWorkspaceContext", () => {
       instructions: "y".repeat(4000),
       files: Array.from({ length: 4 }, (_, index) => ({ name: `f${index}`, content: "z".repeat(3000) }))
     }, Array.from({ length: 8 }, () => ({ category: "goal", content: "m".repeat(500) })), true);
-    expect(context.length).toBeLessThanOrEqual(10_000);\n    expect(() => JSON.parse(context)).not.toThrow();
+    expect(context.length).toBeLessThanOrEqual(10_000);
+    expect(() => JSON.parse(context)).not.toThrow();
   });
 });
