@@ -81,7 +81,7 @@ export function MemoryPanel() {
   function edit(item:Memory){setEditingId(item.id);setCategory(item.category);setContent(item.content);setNotice("");setError("");}
 
   if(!userId&&!error) return <main className="feature-page"><div className="feature-card feature-loading">Loading your memory settings…</div></main>;
-  if(!userId) return <FeatureSignIn title="Personal memory" description="Sign in to keep a private set of notes that can personalize future Ozlind chats." error={error}/>;
+  if(!userId) return <FeatureSignIn title="Personal memory" description="Sign in to keep a private set of notes that can personalize future Ozlind chats." error={error} next="/memory"/>;
 
   return <main className="feature-page">
     <header className="feature-header"><Link href="/workspace" className="feature-brand"><OzlindMark/><span>ozlind.</span></Link><nav><Link href="/workspace">Assistant</Link><Link href="/projects">Projects</Link><Link href="/artifacts">Artifacts</Link><Link href="/settings">Settings</Link></nav></header>
