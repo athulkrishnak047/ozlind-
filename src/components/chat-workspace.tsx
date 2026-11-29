@@ -14,7 +14,7 @@ type Role = "user" | "assistant";
 type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; feedback?: "up" | "down"; sources?: { title: string; url: string }[] };
 type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
-type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string };
 type WorkspaceProject = { id: string; name: string; description: string; instructions: string; project_files: Array<{ id: string; name: string; mime_type: string; content: string }> };
 type SavedMemory = { id: string; category: string; content: string };
 const HISTORY_KEY = "ozlind:conversations:v1";
@@ -29,6 +29,7 @@ function isConversation(value: unknown): value is Conversation {
   return typeof item.id === "string" &&
     typeof item.title === "string" &&
     typeof item.updatedAt === "number" &&
+    (item.projectId === undefined || typeof item.projectId === "string") &&
     Array.isArray(item.messages) &&
     item.messages.every((message) => {
       if (!message || typeof message !== "object") return false;
@@ -226,7 +227,7 @@ export function ChatWorkspace() {
             }
 
             const { data, error } = await supabase.from("conversations")
-              .select("id,title,updated_at,messages(id,role,content,metadata,created_at)")
+              .select("id,title,updated_at,metadata,messages(id,role,content,metadata,created_at)")
               .eq("user_id", authUser.id)
               .order("updated_at", { ascending: false })
               .limit(MAX_SAVED_CONVERSATIONS);
@@ -234,12 +235,13 @@ export function ChatWorkspace() {
 
             const rows = Array.isArray(data) ? data : [];
             recent = rows.map((row: {
-              id: string; title: string; updated_at: string;
+              id: string; title: string; updated_at: string; metadata?: unknown;
               messages?: Array<{ id: string; role: string; content: string; metadata?: unknown; created_at?: string }>;
             }) => ({
               id: row.id,
               title: typeof row.title === "string" ? row.title : "New chat",
               updatedAt: Date.parse(row.updated_at) || timestampNow(),
+              ...(row.metadata && typeof row.metadata === "object" && typeof (row.metadata as Record<string, unknown>).projectId === "string" ? { projectId: (row.metadata as Record<string, string>).projectId } : {}),
               messages: (Array.isArray(row.messages) ? row.messages : [])
                 .filter((message) => (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
                 .sort((a, b) => (Date.parse(a.created_at || "") || 0) - (Date.parse(b.created_at || "") || 0))
@@ -297,6 +299,7 @@ export function ChatWorkspace() {
         }
         setConversations(recent);
         setActiveConversationId(recent[0].id);
+        setActiveProjectId(recent[0].projectId || "");
         setHistoryLoaded(true);
       })();
     });
@@ -333,12 +336,15 @@ export function ChatWorkspace() {
         setSavedMemories((memoryRows || []) as SavedMemory[]);
         setMemoryEnabled(enabled);
         const requested = new URLSearchParams(window.location.search).get("project") || "";
-        let remembered = "";
-        try { remembered = window.localStorage.getItem(`ozlind:active-project:${accountUserId}`) || ""; } catch { /* Optional preference. */ }
         const preferred = rows.some((project) => project.id === requested) ? requested
-          : rows.some((project) => project.id === remembered) ? remembered : "";
+          : rows.some((project) => project.id === activeProjectId) ? activeProjectId : "";
         setActiveProjectId(preferred);
         if (requested && preferred === requested) {
+          setConversations((current) => current.map((conversation) =>
+            conversation.id === activeConversationId
+              ? { ...conversation, projectId: requested }
+              : conversation
+          ));
           window.history.replaceState(null, "", window.location.pathname);
         }
       } catch (error) {
@@ -351,12 +357,16 @@ export function ChatWorkspace() {
 
   function chooseProject(projectId: string) {
     setActiveProjectId(projectId);
-    if (accountUserId) {
-      try {
-        if (projectId) window.localStorage.setItem(`ozlind:active-project:${accountUserId}`, projectId);
-        else window.localStorage.removeItem(`ozlind:active-project:${accountUserId}`);
-      } catch { /* Optional preference. */ }
-    }
+    if (!activeConversationId) return;
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === activeConversationId
+        ? {
+            ...conversation,
+            ...(projectId ? { projectId } : { projectId: undefined }),
+            updatedAt: timestampNow()
+          }
+        : conversation
+    ));
   }
 
   useEffect(() => {
@@ -382,6 +392,7 @@ export function ChatWorkspace() {
             id: conversation.id,
             user_id: accountUserId,
             title: conversation.title.slice(0, 200) || "New chat",
+            metadata: conversation.projectId ? { projectId: conversation.projectId } : {},
             updated_at: new Date(conversation.updatedAt).toISOString()
           }, { onConflict: "id" });
           if (conversationError) throw conversationError;
@@ -475,6 +486,7 @@ export function ChatWorkspace() {
     const conversation: Conversation = { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
     setConversations((current) => [conversation, ...current].slice(0, MAX_SAVED_CONVERSATIONS));
     setActiveConversationId(conversation.id);
+    setActiveProjectId("");
     setSidebarOpen(false);
     setDraft("");
     setAttachment(null);
@@ -517,6 +529,7 @@ export function ChatWorkspace() {
     abortRef.current?.abort();
     abortRef.current = null;
     setActiveConversationId(conversationId);
+    setActiveProjectId(conversations.find((item) => item.id === conversationId)?.projectId || "");
     setSidebarOpen(false);
     setDraft("");
     setAttachment(null);
