@@ -11,8 +11,8 @@ describe("chat request contract", () => {
   it("accepts bounded project and memory context separately from visible messages", () => {
     expect(parseChatRequest(JSON.stringify({
       messages: [{ role: "user", content: "Hello" }],
-      workspaceContext: "{\\"project\\":{\\"name\\":\\"Ozlind\\"}}"
-    }))).toMatchObject({ ok: true, workspaceContext: "{\\"project\\":{\\"name\\":\\"Ozlind\\"}}" });
+      workspaceContext: "Project instructions: use TypeScript"
+    }))).toMatchObject({ ok: true, workspaceContext: "Project instructions: use TypeScript" });
   });
 
   it("rejects invalid or oversized workspace context", () => {
