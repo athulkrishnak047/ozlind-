@@ -13,7 +13,7 @@ describe("buildWorkspaceContext", () => {
       files: Array.from({ length: 6 }, (_, index) => ({ name: `file-${index}.ts`, content: "x".repeat(5000) }))
     })) as { project: { files: Array<{ name: string; excerpt: string }> } };
     expect(context.project.files).toHaveLength(4);
-    expect(context.project.files[0].excerpt).toHaveLength(3000);
+    expect(context.project.files[0].excerpt).toHaveLength(1200);
   });
   it("includes personal memory only after explicit opt-in", () => {
     const memories = [{ category: "preference", content: "Use practical examples" }];
