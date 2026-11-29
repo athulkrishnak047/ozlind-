@@ -91,7 +91,11 @@ export async function POST(request: Request): Promise<Response> {
     return jsonFailure("UNSUPPORTED_ATTACHMENT", "Use a PDF, PNG, JPEG, WebP, MP4, or WebM file.", 415);
   }
 
-  if (typeof workspaceContext === "string" && workspaceContext.length > 10_000) {\n    return jsonFailure("INVALID_WORKSPACE_CONTEXT", "Workspace context is too large.", 400);\n  }\n\n  const parsed = parseChatRequest(JSON.stringify({ provider: "gemini", workspaceContext: workspaceContext || "", messages: (() => {
+  if (typeof workspaceContext === "string" && workspaceContext.length > 10_000) {
+    return jsonFailure("INVALID_WORKSPACE_CONTEXT", "Workspace context is too large.", 400);
+  }
+
+  const parsed = parseChatRequest(JSON.stringify({ provider: "gemini", workspaceContext: workspaceContext || "", messages: (() => {
     try {
       return JSON.parse(history);
     } catch {
