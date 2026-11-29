@@ -45,7 +45,10 @@ function consumeLocalRateLimit(clientKey: string, now: number): boolean {
 async function consumeSharedRateLimit(clientKey: string, now: number): Promise<boolean> {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url || !token) return consumeLocalRateLimit(clientKey, now);
+  if (!url || !token) {
+    if (process.env.NODE_ENV === "production") throw new RateLimitUnavailableError();
+    return consumeLocalRateLimit(clientKey, now);
+  }
 
   let endpoint: URL;
   try {
