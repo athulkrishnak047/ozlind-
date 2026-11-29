@@ -141,6 +141,7 @@ export function ChatWorkspace() {
   const [savedMemories, setSavedMemories] = useState<SavedMemory[]>([]);
   const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [savedArtifactIds, setSavedArtifactIds] = useState<string[]>([]);
+  const [artifactNotice, setArtifactNotice] = useState("");
   const cloudSyncQueue = useRef<Promise<void>>(Promise.resolve());
   const isBusy = status !== "idle";
   const activeProject = projects.find((project) => project.id === activeProjectId);
@@ -596,6 +597,30 @@ export function ChatWorkspace() {
     }
   }
 
+  async function saveAsArtifact(message: ChatMessage) {
+    if (!accountUserId || !cloudSyncReady) {
+      setErrorMessage("Sign in to save responses as editable Artifacts.");
+      return;
+    }
+    if (savedArtifactIds.includes(message.id)) return;
+    try {
+      const firstLine = message.content.split("\\n").map((line) => line.trim()).find(Boolean) || "Ozlind artifact";
+      const title = firstLine.replace(/^#{1,6}\\s*/, "").slice(0, 180) || "Ozlind artifact";
+      const kind = /\`\`\`/.test(message.content) ? "code" : "document";
+      const { error } = await createClient().from("artifacts").insert({
+        user_id: accountUserId,
+        title,
+        kind,
+        content: message.content.slice(0, 100_000)
+      });
+      if (error) throw error;
+      setSavedArtifactIds((current) => [...current, message.id]);
+      setArtifactNotice("Saved to Artifacts.");
+    } catch {
+      setErrorMessage("This response could not be saved as an Artifact. Please try again.");
+    }
+  }
+
   async function copyMessage(message: ChatMessage) {
     try {
       await navigator.clipboard.writeText(message.content);
@@ -935,7 +960,7 @@ export function ChatWorkspace() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ provider, messages: requestMessages }),
+        body: JSON.stringify({ provider, messages: requestMessages, workspaceContext }),
         signal: controller.signal,
         cache: "no-store"
       });
@@ -1007,6 +1032,9 @@ export function ChatWorkspace() {
         <div className="sidebar-section">
           <p className="sidebar-label">WORKSPACE</p>
           <Link href="/workspace" className="nav-item active"><OzlindIcon name="oz-sparkles" size={18} /> Assistant</Link>
+          <Link href="/projects" className="nav-item"><OzlindIcon name="oz-projects" size={18} /> Projects</Link>
+          <Link href="/artifacts" className="nav-item"><OzlindIcon name="oz-code" size={18} /> Artifacts</Link>
+          <Link href="/memory" className="nav-item"><OzlindIcon name="oz-sparkles" size={18} /> Memory</Link>
           <Link href="/settings" className="nav-item settings-nav-item"><OzlindIcon name="oz-settings" size={18} /> Settings</Link>
         </div>
 
@@ -1049,6 +1077,7 @@ export function ChatWorkspace() {
             <span>ozlind<span className="mobile-brand-period">.</span></span>
           </Link>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>Assistant</strong></div>
+          <label className="workspace-project-control"><span>Project</span><select aria-label="Project context" value={activeProjectId} onChange={(event) => chooseProject(event.target.value)}><option value="">No project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
           <div className="topbar-actions">
             <button className="mobile-compose-trigger" type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat">
               <OzlindIcon name="oz-new-chat" size={20} />
@@ -1130,6 +1159,7 @@ export function ChatWorkspace() {
                         <button type="button" onClick={() => rateMessage(message, "up")} aria-label="Good response" title="Good response" aria-pressed={message.feedback === "up"}><OzlindIcon name="oz-like" size={15} /></button>
                         <button type="button" onClick={() => rateMessage(message, "down")} aria-label="Bad response" title="Bad response" aria-pressed={message.feedback === "down"}><OzlindIcon name="oz-dislike" size={15} /></button>
                         <button type="button" onClick={() => void shareMessage(message)} aria-label="Share response" title="Share response"><OzlindIcon name="oz-share" size={15} />Share</button>
+                        <button type="button" onClick={() => void saveAsArtifact(message)} aria-label="Save as editable Artifact" title="Save as editable Artifact" aria-pressed={savedArtifactIds.includes(message.id)}><OzlindIcon name={savedArtifactIds.includes(message.id) ? "oz-check" : "oz-code"} size={15} />{savedArtifactIds.includes(message.id) ? "Saved" : "Save as Artifact"}</button>
                         <button type="button" onClick={() => deleteMessage(message)} aria-label="Delete message" title="Delete message"><OzlindIcon name="oz-trash" size={15} /></button>
                       </div>
                     )}
@@ -1148,6 +1178,7 @@ export function ChatWorkspace() {
         </div>
 
         <div className="composer-area">
+          {artifactNotice && <div className="workspace-artifact-notice" role="status">{artifactNotice} <Link href="/artifacts">Open Artifacts</Link><button type="button" onClick={() => setArtifactNotice("")} aria-label="Dismiss"><OzlindIcon name="oz-close" size={14} /></button></div>}
           {errorMessage && <div className="error-banner" role="alert"><span>!</span><span className="error-message-text">{errorMessage}</span>{!isBusy && messages.some((message) => message.role === "user" && !message.content.includes("[Attached file:")) && <button className="error-retry-button" type="button" onClick={retryLastResponse}>Retry</button>}<button type="button" onClick={() => setErrorMessage("")} className="error-dismiss-button" aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
           <form className="composer" onSubmit={sendMessage} ref={composerRef}>
             <input
