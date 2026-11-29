@@ -150,7 +150,7 @@ export function ChatWorkspace() {
       name: activeProject.name,
       description: activeProject.description,
       instructions: activeProject.instructions,
-      files: activeProject.project_files.map((file) => ({ name: file.name, content: file.content }))
+      files: (activeProject.project_files || []).map((file) => ({ name: file.name, content: file.content }))
     } : null,
     savedMemories,
     memoryEnabled
