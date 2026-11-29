@@ -50,7 +50,9 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
     function trapDialogFocus(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        close();
+        setQuery("");
+        setActiveIndex(0);
+        onClose();
         return;
       }
       if (event.key !== "Tab") return;
@@ -80,7 +82,7 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
       document.removeEventListener("keydown", trapDialogFocus);
       previouslyFocused?.focus();
     };
-  }, [open]);
+  }, [open, onClose]);
 
   function close() {
     setQuery("");
