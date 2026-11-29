@@ -90,7 +90,7 @@ export function AuthPanel({ resetPassword = false }: { resetPassword?: boolean }
         password
       });
       if (signinError) throw signinError;
-      window.location.assign(safeNextPath());
+      router.push(safeNextPath());
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Authentication failed. Please try again.");
     } finally {
