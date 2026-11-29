@@ -22,7 +22,7 @@ type UsageSummary = {
 
 type EngineStream = {
   textStream: AsyncIterable<string>;
-  totalUsage: Promise<UsageSummary>;
+  totalUsage: PromiseLike<UsageSummary>;
 };
 
 export type EngineDependencies = {
