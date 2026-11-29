@@ -428,7 +428,12 @@ export function ChatWorkspace() {
   function deleteMessage(message: ChatMessage) {
     if (isBusy || !window.confirm("Delete this message? This cannot be undone.")) return;
     if (speakingId === message.id) stopReading();
-    setMessages((current) => current.filter((item) => item.id !== message.id));
+    setMessages((current) => {
+      const index = current.findIndex((item) => item.id === message.id);
+      if (index < 0) return current;
+      // Removing a user prompt also removes every response that depended on it.
+      return message.role === "user" ? current.slice(0, index) : current.filter((item) => item.id !== message.id);
+    });
   }
 
   function rateMessage(message: ChatMessage, feedback: "up" | "down") {
@@ -480,11 +485,28 @@ export function ChatWorkspace() {
   }
 
   function clearConversation() {
-    if (isBusy) return;
+    if (isBusy || messages.length === 0) return;
+    if (!window.confirm("Clear all messages in this conversation? This cannot be undone.")) return;
     stopReading();
     setMessages(() => []);
     setDraft("");
     setErrorMessage("");
+  }
+
+  function retryLastResponse() {
+    if (isBusy) return;
+    const lastUserIndex = messages.findLastIndex((message) => message.role === "user");
+    if (lastUserIndex < 0) return;
+    const lastUserMessage = messages[lastUserIndex];
+    // The original binary attachment is not retained in browser history.
+    if (lastUserMessage.content.includes("[Attached file:")) {
+      setErrorMessage("Please attach the original file again, then resend your request.");
+      return;
+    }
+    setMessages((current) => current.slice(0, lastUserIndex));
+    setDraft(lastUserMessage.content);
+    setErrorMessage("");
+    window.requestAnimationFrame(() => composerRef.current?.requestSubmit());
   }
 
   function editMessage(message: ChatMessage, index: number) {
@@ -901,7 +923,7 @@ export function ChatWorkspace() {
         </div>
 
         <div className="composer-area">
-          {errorMessage && <div className="error-banner" role="alert"><span>!</span>{errorMessage}<button type="button" onClick={() => setErrorMessage("")} aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
+          {errorMessage && <div className="error-banner" role="alert"><span>!</span><span>{errorMessage}</span>{!isBusy && messages.some((message) => message.role === "user" && !message.content.includes("[Attached file:")) && <button className="error-retry-button" type="button" onClick={retryLastResponse}>Retry</button>}<button type="button" onClick={() => setErrorMessage("")} aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
           <form className="composer" onSubmit={sendMessage} ref={composerRef}>
             <input
               ref={fileInputRef}
