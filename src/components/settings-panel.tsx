@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
+import { createClient } from "@/lib/supabase/client";
 const PREFS_KEY = "ozlind:preferences:v1";
 const PROFILE_KEY = "ozlind:profile:v1";
 const HISTORY_KEY = "ozlind:conversations:v1";
@@ -15,6 +16,10 @@ export function SettingsPanel() {
   const [saved, setSaved] = useState(false);
   const [historyCount, setHistoryCount] = useState(0);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [accountUser, setAccountUser] = useState<{ id: string; email: string } | null>(null);
+  const [cloudHistoryCount, setCloudHistoryCount] = useState(0);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountMessage, setAccountMessage] = useState("");
   useEffect(() => {
     let nextPreferences = defaults;
     let nextDisplayName = "Ozlind user";
@@ -45,18 +50,94 @@ export function SettingsPanel() {
     return () => window.cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const supabase = createClient();
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) return;
+        const { data: auth, error } = await supabase.auth.getUser();
+        if (error) throw error;
+        if (!auth.user) return;
+        const [{ data: profile }, { count }] = await Promise.all([
+          supabase.from("profiles").select("display_name").eq("id", auth.user.id).maybeSingle(),
+          supabase.from("conversations").select("id", { count: "exact", head: true }).eq("user_id", auth.user.id)
+        ]);
+        if (!active) return;
+        setAccountUser({ id: auth.user.id, email: auth.user.email || "" });
+        setCloudHistoryCount(count || 0);
+        if (typeof profile?.display_name === "string" && profile.display_name.trim()) {
+          setDisplayName(profile.display_name.trim().slice(0, 48));
+        } else if (auth.user.email) {
+          setDisplayName(auth.user.email.split("@")[0].slice(0, 48));
+        }
+      } catch {
+        // Local preferences remain available when Auth is temporarily unreachable.
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
     if (!preferencesLoaded) return;
     document.documentElement.dataset.motion = preferences.reducedMotion ? "reduced" : "full";
     document.documentElement.dataset.density = preferences.compactMode ? "compact" : "comfortable";
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); } catch { /* Optional persistence. */ }
   }, [preferences, preferencesLoaded]);
-  function saveProfile() {
+  async function saveProfile() {
     const name = displayName.trim().slice(0, 48) || "Ozlind user";
     setDisplayName(name);
-    try { localStorage.setItem(PROFILE_KEY, name); } catch { /* Optional persistence. */ }
-    window.dispatchEvent(new CustomEvent("ozlind:profile-updated", { detail: name }));
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 1800);
+    setAccountMessage("");
+    try {
+      localStorage.setItem(PROFILE_KEY, name);
+      if (accountUser) {
+        setAccountBusy(true);
+        const { error } = await createClient().from("profiles").upsert({
+          id: accountUser.id,
+          display_name: name,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "id" });
+        if (error) throw error;
+      }
+      window.dispatchEvent(new CustomEvent("ozlind:profile-updated", { detail: name }));
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1800);
+    } catch {
+      setAccountMessage("Your profile could not be saved to your account. Please try again.");
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setAccountBusy(true);
+    setAccountMessage("");
+    try {
+      const { error } = await createClient().auth.signOut();
+      if (error) throw error;
+      window.location.assign("/workspace");
+    } catch {
+      setAccountMessage("You could not be signed out. Please try again.");
+      setAccountBusy(false);
+    }
+  }
+
+  async function clearCloudHistory() {
+    if (!accountUser || accountBusy) return;
+    if (!window.confirm("Delete every conversation in your Ozlind account? This cannot be undone.")) return;
+    setAccountBusy(true);
+    setAccountMessage("");
+    try {
+      const { error } = await createClient().from("conversations").delete().eq("user_id", accountUser.id);
+      if (error) throw error;
+      try { localStorage.removeItem(`${HISTORY_KEY}:user:${accountUser.id}`); } catch { /* Optional cache. */ }
+      setCloudHistoryCount(0);
+      setAccountMessage("Your cloud conversation history has been deleted.");
+    } catch {
+      setAccountMessage("Cloud history could not be deleted. Please try again.");
+    } finally {
+      setAccountBusy(false);
+    }
   }
   function clearLocalHistory() {
     if (!window.confirm("Delete all conversations saved in this browser? This cannot be undone.")) return;
@@ -83,11 +164,13 @@ export function SettingsPanel() {
       </section>
       <section className="settings-section" id="account">
         <div className="settings-section-heading"><div><span>02</span><h2>Account & profile</h2></div><p>Your local workspace identity on this device.</p></div>
-        <div className="settings-card profile-settings-card"><div className="settings-profile-avatar">{displayName.trim().charAt(0).toUpperCase() || "O"}</div><div className="settings-profile-fields"><label htmlFor="display-name">Display name</label><input id="display-name" maxLength={48} value={displayName} onChange={e => setDisplayName(e.target.value)} /><small>This is a local profile only. Sign-in and synced accounts are not enabled yet.</small></div><button type="button" className="settings-save-button" onClick={saveProfile}>{saved ? <>Saved <OzlindIcon name="oz-check" size={14} /></> : "Save profile"}</button></div>
+        <div className="settings-card profile-settings-card"><div className="settings-profile-avatar">{displayName.trim().charAt(0).toUpperCase() || "O"}</div><div className="settings-profile-fields"><label htmlFor="display-name">Display name</label><input id="display-name" maxLength={48} value={displayName} onChange={e => setDisplayName(e.target.value)} /><small>{accountUser ? `Signed in as ${accountUser.email}. Your profile is synced with your account.` : "This profile is local to this browser. Sign in to enable cloud-synced conversations."}</small></div><button type="button" className="settings-save-button" onClick={() => void saveProfile()} disabled={accountBusy}>{saved ? <>Saved <OzlindIcon name="oz-check" size={14} /></> : accountBusy ? "Saving…" : "Save profile"}</button></div>
+        <div className="settings-account-actions">{accountUser ? <><button type="button" className="settings-danger-button" onClick={() => void signOut()} disabled={accountBusy}>Sign out</button><span>Signed-in access is protected by Supabase Auth and row-level security.</span></> : <><Link href="/login" className="settings-save-button">Sign in or create account <OzlindIcon name="oz-chevron-right" size={14} /></Link><span>Sign in to keep your chats available across devices.</span></>}</div>
+        {accountMessage && <p className="settings-account-message" role="status">{accountMessage}</p>}
       </section>
       <section className="settings-section" id="privacy">
         <div className="settings-section-heading"><div><span>03</span><h2>Privacy & data</h2></div><p>Understand what stays on this browser.</p></div>
-        <div className="settings-card data-card"><div className="settings-card-copy"><strong>Conversation history</strong><span>{historyCount} conversation{historyCount === 1 ? "" : "s"} stored locally in this browser. No account sync.</span></div><button type="button" className="settings-danger-button" onClick={clearLocalHistory}>Clear local history</button></div>
+        <div className="settings-card data-card"><div className="settings-card-copy"><strong>Conversation history</strong><span>{accountUser ? `${cloudHistoryCount} conversation${cloudHistoryCount === 1 ? "" : "s"} synced to your account across devices.` : `${historyCount} conversation${historyCount === 1 ? "" : "s"} stored locally in this browser. Sign in to enable cloud sync.`}</span></div><button type="button" className="settings-danger-button" onClick={accountUser ? () => void clearCloudHistory() : clearLocalHistory} disabled={accountBusy}>{accountUser ? "Clear cloud history" : "Clear local history"}</button></div>
         <div className="settings-note"><OzlindIcon name="oz-help" size={16} /><p>AI requests are sent to the selected model provider to generate responses. Avoid entering passwords, payment details, or other sensitive information.</p></div>
       </section>
       <footer className="settings-footer"><OzlindMark /><span>Ozlind · A clearer space to think.</span><Link href="/workspace">Return to chat <OzlindIcon name="oz-chevron-right" size={15} /></Link></footer>

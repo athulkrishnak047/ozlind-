@@ -6,6 +6,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { CommandPalette } from "./command-palette";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
+import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 type Role = "user" | "assistant";
@@ -14,8 +15,8 @@ type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
 const HISTORY_KEY = "ozlind:conversations:v1";
-const MAX_SAVED_CONVERSATIONS = 12;
-const MAX_SAVED_MESSAGES = 40;
+const MAX_SAVED_CONVERSATIONS = 100;
+const MAX_SAVED_MESSAGES = 200;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_ATTACHMENT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"];
 
@@ -130,6 +131,9 @@ export function ChatWorkspace() {
   const voiceSessionRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
   const [accountName, setAccountName] = useState("Ozlind user");
+  const [accountUserId, setAccountUserId] = useState<string | null>(null);
+  const [cloudSyncReady, setCloudSyncReady] = useState(false);
+  const cloudSyncQueue = useRef<Promise<void>>(Promise.resolve());
   const isBusy = status !== "idle";
 
   useEffect(() => {
@@ -163,24 +167,118 @@ export function ChatWorkspace() {
   useEffect(() => {
     let cancelled = false;
     const frame = window.requestAnimationFrame(() => {
-      let recent: Conversation[] = [];
-      try {
-        const stored = window.localStorage.getItem(HISTORY_KEY);
-        const parsed: unknown = stored ? JSON.parse(stored) : [];
-        recent = Array.isArray(parsed)
-          ? parsed.filter(isConversation).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_SAVED_CONVERSATIONS)
-          : [];
-      } catch {
-        // A malformed or unavailable local history should never block a fresh chat.
-      }
-      if (cancelled) return;
-      if (recent.length === 0) {
-        const initial: Conversation = { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
-        recent = [initial];
-      }
-      setConversations(recent);
-      setActiveConversationId(recent[0].id);
-      setHistoryLoaded(true);
+      void (async () => {
+        let recent: Conversation[] = [];
+        let resolvedUserId: string | null = null;
+        let syncReady = false;
+        let displayName = "Ozlind user";
+
+        const readLocal = (key: string): Conversation[] => {
+          try {
+            const stored = window.localStorage.getItem(key);
+            const parsed: unknown = stored ? JSON.parse(stored) : [];
+            return Array.isArray(parsed)
+              ? parsed.filter(isConversation).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_SAVED_CONVERSATIONS)
+              : [];
+          } catch {
+            return [];
+          }
+        };
+
+        try {
+          const supabase = createClient();
+          const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          let authUser: { id: string; email?: string } | null = null;
+          if (sessionData.session) {
+            const { data: authData, error: authError } = await supabase.auth.getUser();
+            if (authError) throw authError;
+            authUser = authData.user;
+          }
+
+          if (authUser) {
+            resolvedUserId = authUser.id;
+            displayName = authUser.email || "Ozlind member";
+            const { data: profile } = await supabase.from("profiles")
+              .select("display_name").eq("id", authUser.id).maybeSingle();
+            if (typeof profile?.display_name === "string" && profile.display_name.trim()) {
+              displayName = profile.display_name.trim();
+            }
+
+            const { data, error } = await supabase.from("conversations")
+              .select("id,title,updated_at,messages(id,role,content,metadata,created_at)")
+              .eq("user_id", authUser.id)
+              .order("updated_at", { ascending: false })
+              .limit(MAX_SAVED_CONVERSATIONS);
+            if (error) throw error;
+
+            const rows = Array.isArray(data) ? data : [];
+            recent = rows.map((row: {
+              id: string; title: string; updated_at: string;
+              messages?: Array<{ id: string; role: string; content: string; metadata?: unknown; created_at?: string }>;
+            }) => ({
+              id: row.id,
+              title: typeof row.title === "string" ? row.title : "New chat",
+              updatedAt: Date.parse(row.updated_at) || timestampNow(),
+              messages: (Array.isArray(row.messages) ? row.messages : [])
+                .filter((message) => (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
+                .sort((a, b) => (Date.parse(a.created_at || "") || 0) - (Date.parse(b.created_at || "") || 0))
+                .slice(-MAX_SAVED_MESSAGES)
+                .map((message) => {
+                  const metadata = message.metadata && typeof message.metadata === "object"
+                    ? message.metadata as Record<string, unknown> : {};
+                  const sources = Array.isArray(metadata.sources)
+                    ? metadata.sources.filter((source): source is { title: string; url: string } =>
+                        !!source && typeof source === "object" &&
+                        typeof (source as { title?: unknown }).title === "string" &&
+                        typeof (source as { url?: unknown }).url === "string" &&
+                        /^https?:\/\//i.test((source as { url: string }).url))
+                    : undefined;
+                  const feedback: ChatMessage["feedback"] =
+                    metadata.feedback === "up" || metadata.feedback === "down"
+                      ? metadata.feedback as "up" | "down"
+                      : undefined;
+                  const parsedMessage: ChatMessage = {
+                    id: message.id,
+                    role: message.role as Role,
+                    content: message.content,
+                    ...(typeof metadata.provider === "string" ? { provider: metadata.provider } : {}),
+                    ...(typeof metadata.model === "string" ? { model: metadata.model } : {}),
+                    ...(metadata.fallback === true ? { fallback: true } : {}),
+                    ...(feedback ? { feedback } : {}),
+                    ...(sources?.length ? { sources } : {})
+                  };
+                  return parsedMessage;
+                })
+            })).filter((conversation: Conversation) => !!conversation.id);
+            if (recent.length === 0) {
+              recent = readLocal(`${HISTORY_KEY}:user:${authUser.id}`);
+            }
+            syncReady = true;
+          } else {
+            recent = readLocal(HISTORY_KEY);
+          }
+        } catch (error) {
+          // Fail closed for cloud data: never fall back to another account's local cache.
+          setErrorMessage(error instanceof Error
+            ? "Your account could not be reached. Check your connection; this device's local chats are still available."
+            : "Your account could not be reached. Check your connection and try again.");
+          recent = readLocal(HISTORY_KEY);
+        }
+
+        if (cancelled) return;
+        if (resolvedUserId) {
+          setAccountUserId(resolvedUserId);
+          setCloudSyncReady(syncReady);
+          setAccountName(displayName);
+        }
+        if (recent.length === 0) {
+          recent = [{ id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] }];
+        }
+        setConversations(recent);
+        setActiveConversationId(recent[0].id);
+        setHistoryLoaded(true);
+      })();
     });
     return () => {
       cancelled = true;
@@ -190,16 +288,70 @@ export function ChatWorkspace() {
 
   useEffect(() => {
     if (!historyLoaded) return;
+    const recent = [...conversations]
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, MAX_SAVED_CONVERSATIONS)
+      .map((conversation) => ({ ...conversation, messages: conversation.messages.slice(-MAX_SAVED_MESSAGES) }));
+    const storageKey = accountUserId ? `${HISTORY_KEY}:user:${accountUserId}` : HISTORY_KEY;
+
     try {
-      const recent = [...conversations]
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, MAX_SAVED_CONVERSATIONS)
-        .map((conversation) => ({ ...conversation, messages: conversation.messages.slice(-MAX_SAVED_MESSAGES) }));
-      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(recent));
+      window.localStorage.setItem(storageKey, JSON.stringify(recent));
     } catch {
       console.warn("Ozlind could not persist chat history in this browser.");
     }
-  }, [conversations, historyLoaded]);
+
+    if (!accountUserId || !cloudSyncReady) return;
+    const timeout = window.setTimeout(() => {
+      const sync = async () => {
+        const supabase = createClient();
+        for (const conversation of recent) {
+          const { error: conversationError } = await supabase.from("conversations").upsert({
+            id: conversation.id,
+            user_id: accountUserId,
+            title: conversation.title.slice(0, 200) || "New chat",
+            updated_at: new Date(conversation.updatedAt).toISOString()
+          }, { onConflict: "id" });
+          if (conversationError) throw conversationError;
+
+          const messageRows = conversation.messages.map((message) => ({
+            id: message.id,
+            conversation_id: conversation.id,
+            user_id: accountUserId,
+            role: message.role,
+            content: message.content.slice(0, 100_000),
+            metadata: {
+              ...(message.provider ? { provider: message.provider } : {}),
+              ...(message.model ? { model: message.model } : {}),
+              ...(message.fallback ? { fallback: true } : {}),
+              ...(message.feedback ? { feedback: message.feedback } : {}),
+              ...(message.sources ? { sources: message.sources.slice(0, 12) } : {})
+            }
+          }));
+
+          const { data: existing, error: existingError } = await supabase.from("messages")
+            .select("id").eq("conversation_id", conversation.id).eq("user_id", accountUserId);
+          if (existingError) throw existingError;
+          const keep = new Set(messageRows.map((message) => message.id));
+          const staleIds = (existing || []).map((message: { id: string }) => message.id).filter((id: string) => !keep.has(id));
+          if (staleIds.length) {
+            const { error: deleteError } = await supabase.from("messages").delete()
+              .eq("conversation_id", conversation.id).eq("user_id", accountUserId).in("id", staleIds);
+            if (deleteError) throw deleteError;
+          }
+          if (messageRows.length) {
+            const { error: messageError } = await supabase.from("messages")
+              .upsert(messageRows, { onConflict: "id" });
+            if (messageError) throw messageError;
+          }
+        }
+      };
+      cloudSyncQueue.current = cloudSyncQueue.current.catch(() => undefined).then(sync).catch((error: unknown) => {
+        console.error("Ozlind cloud history sync failed.", error);
+        setErrorMessage("Cloud sync could not finish. Your latest chats remain saved on this device.");
+      });
+    }, 700);
+    return () => window.clearTimeout(timeout);
+  }, [conversations, historyLoaded, accountUserId, cloudSyncReady]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
@@ -264,6 +416,13 @@ export function ChatWorkspace() {
     if (!window.confirm(`Delete “${conversation.title}”? This cannot be undone.`)) return;
     const remaining = conversations.filter((item) => item.id !== conversationId);
     const nextActive = remaining[0] ?? { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
+    if (accountUserId && cloudSyncReady) {
+      void (async () => {
+        const { error } = await createClient().from("conversations").delete()
+          .eq("id", conversationId).eq("user_id", accountUserId);
+        if (error) setErrorMessage("This conversation could not be deleted from cloud history. Please try again.");
+      })();
+    }
     setConversations(remaining.length ? remaining : [nextActive]);
     if (conversationId === activeConversationId) {
       stopReading();
@@ -808,9 +967,9 @@ export function ChatWorkspace() {
         </div>
 
         <div className="sidebar-spacer" />
-        <Link className="profile-row" href="/settings#account" aria-label="Open account and profile settings">
+        <Link className="profile-row" href={accountUserId ? "/settings#account" : "/login"} aria-label={accountUserId ? "Open account settings" : "Sign in to sync your chats"}>
           <div className="profile-avatar">{accountName.trim().charAt(0).toUpperCase() || "O"}</div>
-          <div><strong>{accountName}</strong><span>Local profile · Settings</span></div>
+          <div><strong>{accountName}</strong><span>{accountUserId ? "Account · Cloud sync" : "Sign in to sync chats"}</span></div>
           <OzlindIcon className="profile-chevron" name="oz-chevron-right" size={16} />
         </Link>
       </aside>
