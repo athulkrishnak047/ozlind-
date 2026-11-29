@@ -54,6 +54,9 @@ export function SettingsPanel() {
     void (async () => {
       try {
         const supabase = createClient();
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) return;
         const { data: auth, error } = await supabase.auth.getUser();
         if (error) throw error;
         if (!auth.user) return;
