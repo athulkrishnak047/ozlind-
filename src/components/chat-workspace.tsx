@@ -398,10 +398,10 @@ export function ChatWorkspace() {
     }
     window.speechSynthesis.cancel();
     const spokenText = message.content
-      .replace(/```[\\s\\S]*?```/g, " Code block omitted. ")
-      .replace(/!?\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
+      .replace(/```[\s\S]*?```/g, " Code block omitted. ")
+      .replace(/!?\[([^\]]+)\]\\([^)]*\\)/g, "$1")
       .replace(/[#>*_~`|]/g, " ")
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
     if (!spokenText) return;
     const utterance = new SpeechSynthesisUtterance(spokenText);
