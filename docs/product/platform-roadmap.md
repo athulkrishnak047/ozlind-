@@ -23,7 +23,7 @@ This roadmap is the product source of truth. Work is delivered in complete verti
 - Groq Whisper speech-to-text.
 - Browser-local conversation history plus Supabase Auth/profile and account-owned cloud conversation sync.
 - Gemini-backed PDF, image, and short-video understanding plus Groq Whisper speech-to-text.
-- In this release branch: account-owned Projects with scoped instructions/knowledge files, explicit opt-in manually curated Memory, and editable saved Artifacts (pending CI and production verification).
+- Merged to main and CI-verified: account-owned Projects with scoped instructions/knowledge files, explicit opt-in manually curated Memory, and editable saved Artifacts. Production deployment verification remains pending due to the Vercel daily deployment cap.
 - Bounded request validation, timeouts, output limits, and best-effort per-instance in-memory abuse limiting.
 - Unit/contract tests and a GitHub Actions quality workflow.
 
