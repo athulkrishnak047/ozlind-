@@ -5,12 +5,13 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { OzlindMark } from "@/components/ozlind-mark";
+import { safeInternalRedirect } from "@/lib/security/safe-redirect";
 
 type AuthMode = "signin" | "signup" | "recovery";
 
 function safeNextPath(): string {
   const requested = new URLSearchParams(window.location.search).get("next");
-  return requested?.startsWith("/") && !requested.startsWith("//") ? requested : "/workspace";
+  return safeInternalRedirect(requested, window.location.origin);
 }
 
 function callbackUrl(next: string): string {
