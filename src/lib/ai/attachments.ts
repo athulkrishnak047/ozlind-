@@ -9,6 +9,47 @@ export const SUPPORTED_ATTACHMENT_TYPES = [
 
 export type SupportedAttachmentType = typeof SUPPORTED_ATTACHMENT_TYPES[number];
 
+const EXTENSION_TYPES: Record<string, SupportedAttachmentType> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  mp4: "video/mp4",
+  webm: "video/webm"
+};
+
+const MIME_ALIASES: Record<string, SupportedAttachmentType> = {
+  "application/x-pdf": "application/pdf",
+  "image/jpg": "image/jpeg"
+};
+
+const GENERIC_MIME_TYPES = new Set([
+  "",
+  "application/octet-stream",
+  "binary/octet-stream",
+  "application/x-download"
+]);
+
+/**
+ * Resolve a supported upload MIME type without trusting a generic browser type.
+ * The server still verifies the file signature before sending it to a provider.
+ */
+export function resolveSupportedAttachmentType(
+  fileName: string,
+  declaredMimeType: string
+): SupportedAttachmentType | null {
+  const declared = declaredMimeType.trim().toLowerCase().split(";")[0].trim();
+  const normalized = MIME_ALIASES[declared] ?? declared;
+  if ((SUPPORTED_ATTACHMENT_TYPES as readonly string[]).includes(normalized)) {
+    return normalized as SupportedAttachmentType;
+  }
+  if (!GENERIC_MIME_TYPES.has(declared)) return null;
+
+  const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
+  return EXTENSION_TYPES[extension] ?? null;
+}
+
 export function isSupportedAttachmentSignature(
   mimeType: string,
   bytes: Uint8Array
