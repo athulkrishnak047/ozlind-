@@ -214,6 +214,8 @@ export function ChatWorkspace() {
   }, [draft]);
 
   useEffect(() => () => {
+    // Invalidate getUserMedia promises that resolve after this workspace unmounts.
+    voiceRequestRef.current += 1;
     abortRef.current?.abort();
     if (recorderRef.current) {
       recorderRef.current.onstop = null;
