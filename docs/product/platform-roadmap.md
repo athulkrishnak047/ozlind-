@@ -105,7 +105,11 @@ Known gaps: no real-time two-way voice, no image generation, no project sharing/
 - [x] Pass selected project context into chat, research and multimodal requests.
 - [x] Add persistent editable Artifacts for documents, code, tables and diagrams, with preview and export.
 - [ ] Add project file storage with safe parsing, malware scanning, versioning and larger binary file support.
-- [ ] Add artifact versions, richer interactive charts/diagrams, collaboration and sharing.\n\n**Exit gate:** CI, RLS/tenant isolation tests, upload limits and deletion verification, production smoke tests.\n\n### Phase 8 — Public platform and ecosystem
+- [ ] Add artifact versions, richer interactive charts/diagrams, collaboration and sharing.
+
+**Exit gate:** CI, RLS/tenant isolation tests, upload limits and deletion verification, production smoke tests.
+
+### Phase 8 — Public platform and ecosystem
 - [ ] Add documented public API with versioning, scoped keys, quotas, and abuse controls.
 - [ ] Design explicit CORS allowlists for third-party browser clients; do not use wildcard origins by default.
 - [ ] Add developer console, usage reporting, key rotation, and rate-limit headers.
