@@ -1608,3 +1608,70 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     padding-inline: 7px !important;
   }
 }
+
+
+/* Account access — a quiet, accessible sign-in surface that follows Ozlind's canvas rules. */
+.auth-page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));
+  background: var(--oz-canvas);
+  color: var(--oz-text);
+}
+.auth-card {
+  width: min(100%, 430px);
+  padding: clamp(25px,5vw,38px);
+  border: 1px solid var(--oz-line);
+  border-radius: 22px;
+  background: var(--oz-surface);
+  box-shadow: var(--oz-shadow-float);
+}
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--oz-text);
+  text-decoration: none;
+  font-size: 20px;
+  font-weight: 730;
+  letter-spacing: -.06em;
+}
+.auth-brand svg { width: 29px; height: 29px; }
+.auth-brand-period { color: var(--oz-accent); }
+.auth-heading { margin: 36px 0 23px; }
+.auth-heading h1 { margin: 0; color: var(--oz-text); font-size: clamp(27px,6vw,32px); font-weight: 650; letter-spacing: -.05em; }
+.auth-heading p { margin: 9px 0 0; color: var(--oz-muted); font-size: 13px; line-height: 1.6; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--oz-line); border-radius: 11px; background: var(--oz-raised); }
+.auth-tabs button { min-height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--oz-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+.auth-tabs button.active { background: var(--oz-surface); color: var(--oz-text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.auth-form { display: flex; flex-direction: column; gap: 16px; }
+.auth-field { display: flex; flex-direction: column; gap: 8px; color: var(--oz-text); font-size: 12px; font-weight: 600; }
+.auth-field input { width: 100%; min-height: 47px; padding: 0 13px; border: 1px solid var(--oz-line-strong); border-radius: 10px; outline: 0; background: var(--oz-raised); color: var(--oz-text); font-size: 14px; font-weight: 400; }
+.auth-field input::placeholder { color: var(--oz-subtle); }
+.auth-field input:focus { border-color: var(--oz-accent); box-shadow: 0 0 0 3px var(--oz-accent-soft); }
+.auth-password-wrap { position: relative; }
+.auth-password-wrap input { padding-right: 58px; }
+.auth-show-password { position: absolute; top: 50%; right: 10px; min-height: 34px; padding: 0 7px; transform: translateY(-50%); border: 0; background: transparent; color: var(--oz-muted); font-size: 11px; cursor: pointer; }
+.auth-text-link { width: fit-content; padding: 0; border: 0; background: transparent; color: var(--oz-accent); font-size: 12px; cursor: pointer; }
+.auth-forgot { align-self: flex-end; margin-top: -7px; }
+.auth-submit { display: flex; min-height: 47px; align-items: center; justify-content: center; margin-top: 3px; border: 1px solid transparent; border-radius: 10px; background: var(--oz-text); color: var(--oz-canvas); font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity .15s ease, transform .15s ease; }
+.auth-submit:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+.auth-submit:disabled { opacity: .55; cursor: wait; }
+.auth-message { margin: 0; padding: 11px 12px; border: 1px solid var(--oz-line); border-radius: 9px; font-size: 12px; line-height: 1.55; }
+.auth-error { border-color: rgba(220,90,90,.35); background: rgba(220,90,90,.08); color: #dc7a7a; }
+.auth-success { border-color: rgba(70,170,120,.3); background: rgba(70,170,120,.08); color: #4fa77b; }
+.auth-back-link { margin-top: 18px; }
+.auth-legal { margin: 24px 0 0; color: var(--oz-subtle); font-size: 10px; line-height: 1.65; text-align: center; }
+.auth-guest-link { display: block; width: fit-content; margin: 16px auto 0; color: var(--oz-muted); font-size: 11px; text-decoration: none; }
+.auth-guest-link:hover { color: var(--oz-text); text-decoration: underline; }
+
+.settings-account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.settings-account-actions > span { color: var(--oz-subtle); font-size: 11px; line-height: 1.5; }
+.settings-account-message { margin: 10px 0 0; color: var(--oz-muted); font-size: 12px; }
+.settings-save-button:disabled,.settings-danger-button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 520px) {
+  .auth-page { align-items: start; padding-inline: 12px; }
+  .auth-card { margin-block: auto; padding: 24px 20px; border-radius: 18px; }
+  .auth-heading { margin-top: 30px; }
+}
