@@ -125,6 +125,7 @@ export function ChatWorkspace() {
   const abortRef = useRef<AbortController | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
+  const voiceSessionRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
   const [accountName, setAccountName] = useState("Ozlind user");
   const isBusy = status !== "idle";
@@ -210,6 +211,7 @@ export function ChatWorkspace() {
   }, [draft]);
 
   useEffect(() => () => {
+    voiceSessionRef.current += 1;
     abortRef.current?.abort();
     if (recorderRef.current) {
       recorderRef.current.onstop = null;
@@ -220,8 +222,13 @@ export function ChatWorkspace() {
 
 
   function cancelVoiceRecording() {
+    // Invalidate a pending microphone permission request as well as active capture.
+    voiceSessionRef.current += 1;
     const recorder = recorderRef.current;
-    if (!recorder) return;
+    if (!recorder) {
+      setIsRecording(false);
+      return;
+    }
     recorder.onstop = null;
     recorder.onerror = null;
     recorder.stream.getTracks().forEach((track) => track.stop());
@@ -254,6 +261,10 @@ export function ChatWorkspace() {
     const nextActive = remaining[0] ?? { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
     setConversations(remaining.length ? remaining : [nextActive]);
     if (conversationId === activeConversationId) {
+      cancelVoiceRecording();
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setStatus("idle");
       setActiveConversationId(nextActive.id);
       setDraft("");
       setAttachment(null);
@@ -284,8 +295,13 @@ export function ChatWorkspace() {
       setErrorMessage("Voice recording is not supported in this browser.");
       return;
     }
+    const session = ++voiceSessionRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (session !== voiceSessionRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const preferredType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
         .find((type) => MediaRecorder.isTypeSupported(type));
       const recorder = preferredType
@@ -342,8 +358,10 @@ export function ChatWorkspace() {
       setIsRecording(true);
       setErrorMessage("");
     } catch {
-      setErrorMessage("Allow microphone access in your browser to use voice input.");
-      setIsRecording(false);
+      if (session === voiceSessionRef.current) {
+        setErrorMessage("Allow microphone access in your browser to use voice input.");
+        setIsRecording(false);
+      }
     }
   }
 
