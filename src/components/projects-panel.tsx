@@ -111,7 +111,11 @@ export function ProjectsPanel() {
       setError("Project knowledge accepts text and source files only. Use chat attachments for PDFs and media.");
       return;
     }
-    if ((selected.project_files?.length || 0) >= 4) {\n      setError("This project already has 4 knowledge files. Remove one before adding another.");\n      return;\n    }\n    if (!file.size || file.size > MAX_FILE_BYTES) {
+    if ((selected.project_files?.length || 0) >= 4) {
+      setError("This project already has 4 knowledge files. Remove one before adding another.");
+      return;
+    }
+    if (!file.size || file.size > MAX_FILE_BYTES) {
       setError("Choose a non-empty text file no larger than 200 KB.");
       return;
     }
