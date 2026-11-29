@@ -604,8 +604,8 @@ export function ChatWorkspace() {
     }
     if (savedArtifactIds.includes(message.id)) return;
     try {
-      const firstLine = message.content.split("\\n").map((line) => line.trim()).find(Boolean) || "Ozlind artifact";
-      const title = firstLine.replace(/^#{1,6}\\s*/, "").slice(0, 180) || "Ozlind artifact";
+      const firstLine = message.content.split("\n").map((line) => line.trim()).find(Boolean) || "Ozlind artifact";
+      const title = firstLine.replace(/^#{1,6}\s*/, "").slice(0, 180) || "Ozlind artifact";
       const kind = /\`\`\`/.test(message.content) ? "code" : "document";
       const { error } = await createClient().from("artifacts").insert({
         user_id: accountUserId,
