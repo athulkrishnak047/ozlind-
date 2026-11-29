@@ -1,3 +1,5 @@
+import { isSupportedAudioSignature } from "@/lib/ai/audio";
+import { rejectCrossSiteRequest } from "@/lib/http/origin";
 import { transcribe } from "ai";
 import { createGroq } from "@ai-sdk/groq";
 import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
@@ -58,6 +60,9 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const crossSiteRejection = rejectCrossSiteRequest(request);
+  if (crossSiteRejection) return crossSiteRejection;
+
   if (!await consumeAiRateLimit(getRequestClientKey(request))) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
@@ -104,6 +109,16 @@ export async function POST(request: Request): Promise<Response> {
     return jsonFailure("UNSUPPORTED_AUDIO", "Use a WebM, MP4, MP3, WAV, OGG, or FLAC recording.", 415);
   }
 
+  let audioBytes: Uint8Array;
+  try {
+    audioBytes = new Uint8Array(await audio.arrayBuffer());
+  } catch {
+    return jsonFailure("INVALID_AUDIO", "The selected audio could not be read.", 400);
+  }
+  if (!isSupportedAudioSignature(mimeType, audioBytes)) {
+    return jsonFailure("INVALID_AUDIO", "The audio content does not match its declared type.", 415);
+  }
+
   const timeoutSignal = AbortSignal.timeout(25_000);
   const requestSignal = AbortSignal.any([request.signal, timeoutSignal]);
 
@@ -111,7 +126,7 @@ export async function POST(request: Request): Promise<Response> {
     const groq = createGroq({ apiKey: process.env.GROQ_API_KEY!.trim() });
     const result = await transcribe({
       model: groq.transcription("whisper-large-v3-turbo"),
-      audio: new Uint8Array(await audio.arrayBuffer()),
+      audio: audioBytes,
       abortSignal: requestSignal,
       maxRetries: 0
     });
