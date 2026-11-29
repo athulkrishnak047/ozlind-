@@ -21,11 +21,13 @@ This roadmap is the product source of truth. Work is delivered in complete verti
 - Streaming Gemini/Groq text chat with provider preference and pre-first-token fallback.
 - Gemini Google Search grounding with Groq Compound research fallback.
 - Groq Whisper speech-to-text.
-- Browser-local conversation history.
+- Browser-local conversation history plus Supabase Auth/profile and account-owned cloud conversation sync.
+- Gemini-backed PDF, image, and short-video understanding plus Groq Whisper speech-to-text.
+- In this release branch: account-owned Projects with scoped instructions/knowledge files, explicit opt-in manually curated Memory, and editable saved Artifacts (pending CI and production verification).
 - Bounded request validation, timeouts, output limits, and best-effort per-instance in-memory abuse limiting.
 - Unit/contract tests and a GitHub Actions quality workflow.
 
-Known gaps: no real-time two-way voice, no image generation, no project sharing/collaboration, no automatic memory extraction, no general tool execution, no agent runtime, no user-level quotas, and no billing. In-memory rate limiting is not a globally shared quota. A green build does not prove provider credentials, quotas, or runtime integrations work.
+Known gaps: no real-time two-way voice, no image generation, no project sharing/collaboration, no automatic memory extraction/provenance, no general tool execution, no agent runtime, no user-level quotas, and no billing. In-memory rate limiting is not a globally shared quota. A green build does not prove provider credentials, quotas, or runtime integrations work.
 
 ## Delivery phases
 
