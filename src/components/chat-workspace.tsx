@@ -340,11 +340,18 @@ export function ChatWorkspace() {
           : rows.some((project) => project.id === activeProjectId) ? activeProjectId : "";
         setActiveProjectId(preferred);
         if (requested && preferred === requested) {
-          setConversations((current) => current.map((conversation) =>
-            conversation.id === activeConversationId
-              ? { ...conversation, projectId: requested }
-              : conversation
-          ));
+          const projectConversation: Conversation = {
+            id: newId(),
+            title: "New chat",
+            updatedAt: timestampNow(),
+            messages: [],
+            projectId: requested
+          };
+          setConversations((current) => [projectConversation, ...current].slice(0, MAX_SAVED_CONVERSATIONS));
+          setActiveConversationId(projectConversation.id);
+          setDraft("");
+          setAttachment(null);
+          setErrorMessage("");
           window.history.replaceState(null, "", window.location.pathname);
         }
       } catch (error) {
@@ -516,6 +523,7 @@ export function ChatWorkspace() {
       abortRef.current = null;
       setStatus("idle");
       setActiveConversationId(nextActive.id);
+      setActiveProjectId(nextActive.projectId || "");
       setDraft("");
       setAttachment(null);
       setErrorMessage("");
