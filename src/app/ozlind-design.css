@@ -1549,7 +1549,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   }
   .composer-options {
     display: flex;
-    flex: 1 1 100%;
+    flex: 1 1 200px;
     min-width: 0;
     flex-wrap: wrap;
     align-items: center;
