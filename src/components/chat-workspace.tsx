@@ -7,6 +7,7 @@ import { CommandPalette } from "./command-palette";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
 import { createClient } from "@/lib/supabase/client";
+import { buildWorkspaceContext } from "@/lib/workspace-context";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 type Role = "user" | "assistant";
@@ -14,6 +15,8 @@ type ChatMessage = { id: string; role: Role; content: string; provider?: string;
 type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+type WorkspaceProject = { id: string; name: string; description: string; instructions: string; project_files: Array<{ id: string; name: string; mime_type: string; content: string }> };
+type SavedMemory = { id: string; category: string; content: string };
 const HISTORY_KEY = "ozlind:conversations:v1";
 const MAX_SAVED_CONVERSATIONS = 100;
 const MAX_SAVED_MESSAGES = 200;
@@ -133,8 +136,24 @@ export function ChatWorkspace() {
   const [accountName, setAccountName] = useState("Ozlind user");
   const [accountUserId, setAccountUserId] = useState<string | null>(null);
   const [cloudSyncReady, setCloudSyncReady] = useState(false);
+  const [projects, setProjects] = useState<WorkspaceProject[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState("");
+  const [savedMemories, setSavedMemories] = useState<SavedMemory[]>([]);
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
+  const [savedArtifactIds, setSavedArtifactIds] = useState<string[]>([]);
   const cloudSyncQueue = useRef<Promise<void>>(Promise.resolve());
   const isBusy = status !== "idle";
+  const activeProject = projects.find((project) => project.id === activeProjectId);
+  const workspaceContext = useMemo(() => buildWorkspaceContext(
+    activeProject ? {
+      name: activeProject.name,
+      description: activeProject.description,
+      instructions: activeProject.instructions,
+      files: activeProject.project_files.map((file) => ({ name: file.name, content: file.content }))
+    } : null,
+    savedMemories,
+    memoryEnabled
+  ), [activeProject, savedMemories, memoryEnabled]);
 
   useEffect(() => {
     const syncProfile = (event?: Event) => {
@@ -285,6 +304,52 @@ export function ChatWorkspace() {
       window.cancelAnimationFrame(frame);
     };
   }, []);
+
+  useEffect(() => {
+    if (!accountUserId || !cloudSyncReady) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const client = createClient();
+        const [{ data: projectRows, error: projectError }, { data: profile, error: profileError }, { data: memoryRows, error: memoryError }] = await Promise.all([
+          client.from("projects").select("id,name,description,instructions,project_files(id,name,mime_type,content)").eq("user_id", accountUserId).order("updated_at", { ascending: false }),
+          client.from("profiles").select("memory_enabled").eq("id", accountUserId).maybeSingle(),
+          client.from("user_memories").select("id,category,content").eq("user_id", accountUserId).order("updated_at", { ascending: false }).limit(8)
+        ]);
+        if (projectError) throw projectError;
+        if (profileError) throw profileError;
+        if (memoryError) throw memoryError;
+        if (cancelled) return;
+        const rows = (projectRows || []) as unknown as WorkspaceProject[];
+        setProjects(rows);
+        setSavedMemories((memoryRows || []) as SavedMemory[]);
+        setMemoryEnabled(profile?.memory_enabled === true);
+        const requested = new URLSearchParams(window.location.search).get("project") || "";
+        let remembered = "";
+        try { remembered = window.localStorage.getItem(`ozlind:active-project:${accountUserId}`) || ""; } catch { /* Optional preference. */ }
+        const preferred = rows.some((project) => project.id === requested) ? requested
+          : rows.some((project) => project.id === remembered) ? remembered : "";
+        setActiveProjectId(preferred);
+        if (requested && preferred === requested) {
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      } catch (error) {
+        console.warn("Ozlind project context could not be loaded.", error);
+        if (!cancelled) setErrorMessage("Project and memory context could not be loaded. Your regular chats are still available.");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [accountUserId, cloudSyncReady]);
+
+  function chooseProject(projectId: string) {
+    setActiveProjectId(projectId);
+    if (accountUserId) {
+      try {
+        if (projectId) window.localStorage.setItem(`ozlind:active-project:${accountUserId}`, projectId);
+        else window.localStorage.removeItem(`ozlind:active-project:${accountUserId}`);
+      } catch { /* Optional preference. */ }
+    }
+  }
 
   useEffect(() => {
     if (!historyLoaded) return;
