@@ -32,6 +32,22 @@
 - The first-use experience offered prompt suggestions but did not expose the already-working research, file-analysis, and voice capabilities as direct shortcuts.
 - Some older CSS layers competed with one another, making theme-specific and mobile behavior harder to reason about.
 
+## Latest conversation refinement
+
+The current UI pass consolidates the mobile composer polish and sharpens the everyday chat experience without changing AI behavior or the local-history privacy boundary.
+
+- Rebalances the desktop shell into a quieter navigation rail, thin utility header, centered reading column and anchored composer.
+- Makes assistant output the primary reading surface and user prompts calm, neutral bubbles rather than saturated brand-colored blocks.
+- Improves message typography, code/source spacing, prompt starter hierarchy and toolbar touch targets.
+- Adds a compact Ozlind wordmark to the mobile header so the brand remains visible when the navigation drawer is closed.
+- Uses the original Ozlind SVG mark and restrained violet accent; keeps pure black dark canvas and pure white light canvas.
+- Removes ambient page gradients and excessive surface decoration; borders, raised neutrals and whitespace carry hierarchy.
+- Preserves research, file analysis, voice transcription, model preference, streaming, stop, copy, edit, regenerate, export, command palette and browser-local history.
+- Keeps model and research selectors out of the narrow mobile composer; the existing mobile menu remains the place for secondary actions.
+- Retains reduced-motion handling and safe-area spacing.
+
+This is a product UI refinement, not a claim of full ChatGPT or Claude feature parity. Cloud sync, accounts, durable memory and real-time voice remain separate roadmap items.
+
 ## Changes in this benchmark pass
 
 1. Added a visible workspace command-search launcher with a keyboard hint, and mounted the existing command palette so its shortcuts and actions are reachable.
