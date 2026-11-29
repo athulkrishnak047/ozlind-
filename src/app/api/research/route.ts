@@ -1,3 +1,4 @@
+import { rejectCrossSiteRequest } from "@/lib/http/origin";
 import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
 import { MAX_CHAT_BODY_BYTES, parseChatRequest, PayloadTooLargeError, readBoundedRequestBody } from "@/lib/ai/contracts";
 import { hasJsonContentType, jsonFailure, jsonPayload } from "@/lib/http";
@@ -170,6 +171,9 @@ async function researchWithGroq(
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const crossSiteRejection = rejectCrossSiteRequest(request);
+  if (crossSiteRejection) return crossSiteRejection;
+
   if (!await consumeAiRateLimit(getRequestClientKey(request))) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
