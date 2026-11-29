@@ -1,83 +1,80 @@
 # Ozlind release status
 
 **Reviewed:** 2026-11-29  
-**Branch under review:** `release/public-readiness-hardening`  
-**Base commit:** `b220046be32e6e17e04bfce4444902d9f9e0edb7`  
-**Production deployment:** Not independently verified in this review  
-**Status:** Public-beta hardening in progress — not approved for general public launch
+**Production branch:** `main`  
+**Production commit:** `74b50a62415b11273775c80b83b5fca349d66820`  
+**Production deployment:** READY — `dpl_2NiUuKVfm3XtoiAkaaMmEs1kJCfv`  
+**Production URL:** https://ozlind-ozlind-enterprise.vercel.app  
+**Status:** Core AI workspace and account/cloud-history foundation implemented; not full ChatGPT feature parity and not approved as a fully mature public platform.
 
-This file separates repository implementation from deployment evidence and roadmap intent. A feature is not complete merely because its UI is visible or its API route exists. A successful CI build is not proof that live provider credentials, production limits, privacy disclosures or legal obligations are ready.
+This file distinguishes code presence from verified behavior. A route or visible control is not proof that live provider credentials, external quotas, privacy obligations, or every production journey work.
 
-## Verified in the repository before this hardening branch
+## Verified repository capabilities
 
 | Area | Current state | Boundary |
 |---|---|---|
-| Responsive workspace | Implemented | Existing Next.js workspace and mobile chat interface are preserved |
-| Landing and settings | Implemented | Profile and preferences are browser-local |
-| Text chat | Implemented | Streaming Gemini/Groq adapters; provider preference; pre-first-token fallback |
-| Conversation history | Implemented | Browser-local only; no account sync |
-| Live research | Implemented | Gemini Google Search grounding and Groq Compound fallback |
-| File understanding | Implemented | Gemini route supports selected PDF, image and short-video formats with a 10 MB file limit |
-| Voice input | Implemented | Browser microphone capture and Groq Whisper speech-to-text; not real-time two-way voice |
-| Input and abuse limits | Partial | Bounded requests/uploads, timeouts and best-effort per-instance in-memory rate limiting |
-| CI quality checks | Implemented | GitHub Actions lint, typecheck, test and production build |
-| Full release verification | Not evidenced here | Must run on the consolidated pull request and target production deployment |
+| Responsive workspace | Implemented | Chat-first desktop/mobile UI, sidebar, settings, theme, command palette and responsive composer |
+| Text chat | Implemented | Streaming Gemini/Groq adapters, provider preference, bounded generation and pre-first-token fallback |
+| Conversation actions | Implemented | Copy, read aloud, regenerate, feedback, share, edit/delete, export and clear |
+| Guest history | Implemented | Browser-local persistence; not cross-device |
+| Accounts | Implemented in code | Supabase email/password sign-up/sign-in, email confirmation, recovery and sign-out |
+| Cloud history | Implemented in code | Authenticated profile/conversation/message sync with user-scoped RLS |
+| Live research | Implemented | Gemini grounding and Groq Compound fallback; source links |
+| File understanding | Implemented | Supported PDF, image and short-video formats through Gemini; 10 MB upload limit |
+| Voice input | Implemented | Browser microphone recording and Groq Whisper transcription; not two-way live voice |
+| API safety | Partial | Bounded payloads, timeouts, output limits and best-effort per-instance abuse limiting |
+| Database access | Reviewed | Supabase security advisor returned no security lints at review time |
+| CI | Implemented | GitHub Actions lint, strict typecheck, Vitest and production build |
 
-## Improvements included in this hardening pass
+## Work in the current security increment
 
-- Move model orchestration out of the chat Route Handler into a separately testable Ozlind engine.
-- Keep fallback strictly before the first output token and normalize interruption errors.
-- Disable hidden provider retries within an engine attempt and preserve bounded timeouts/cancellation.
-- Validate JSON content types at chat and research boundaries.
-- Use the Vercel-normalized client-IP header and reject malformed values before rate-limit keying.
-- Add request IDs and no-store/security headers to direct success payloads without breaking existing frontend response fields.
-- Add a non-billable configuration-readiness endpoint alongside liveness.
-- Correct the Permissions-Policy so same-origin microphone access works for the shipped voice-input feature.
-- Make canonical metadata, robots and sitemap use a configurable site origin; add social preview images and keep workspace/settings out of search indexing.
+PR #21 — [Harden Ozlind account access and redirect security](https://github.com/athulkrishnak047/ozlind-/pull/21)
 
-## Not implemented yet
+- Add one shared same-origin redirect validator for sign-in and the Supabase auth callback.
+- Reject external absolute URLs, protocol-relative URLs and backslash-based host-confusion paths.
+- Add unit tests for safe and hostile redirect candidates.
+- Add a visible sign-in entry point to the landing page and accurately describe guest history versus signed-in cloud sync.
+- Update README product claims to match the current code.
+- GitHub Actions run `46284170044` completed successfully: lint, typecheck, tests and production build.
+- The PR is not merged and is not part of the production deployment yet.
 
-These remain roadmap items, not shipped features:
+## Not implemented or not release-verified
 
-- User authentication, account recovery, sessions, server-side conversation persistence and cross-device sync
-- Durable, opt-in personal memory with inspect/edit/delete and provenance
-- Projects with scoped instructions, files and project memory
-- Editable Artifacts for documents, code, tables, charts and diagrams
-- Real-time bidirectional voice, playback, interruption and reconnect
-- General typed tool registry, permission grants, approvals and audit trail
-- Sandboxed code execution and repository-writing agent
-- Durable agent runs, checkpoints, background tasks and multi-agent orchestration
-- Plugin/integration connections and revocation
-- Public developer API, scoped API keys, developer console and usage reporting
-- Billing, teams, shared workspaces and enterprise administration
-- Production-grade distributed quotas, concurrency controls, SLO monitoring and alerting
-- Full localization and polished Malayalam/English experience
+- Opt-in persistent memory with inspect/edit/delete, provenance and retention controls.
+- Projects with scoped instructions, files, and project-specific context.
+- Editable artifacts for documents, code, tables, charts and diagrams.
+- Image generation and editing.
+- Real-time bidirectional voice, playback, interruption and reconnect.
+- Typed tool registry, permission grants, human approvals and audit trail.
+- Sandboxed code execution, durable agent runs, checkpoints and background tasks.
+- Plugin/integration connections, revocation and a developer ecosystem.
+- Public API keys, usage metering, billing, teams and enterprise administration.
+- Globally shared quotas, concurrency controls, SLO monitoring and incident alerts.
+- Complete accessibility verification across screen readers, keyboard-only, 200% zoom and real devices.
+
+## Production verification limits
+
+- The current production alias resolves to a READY Vercel deployment for the exact main commit recorded above.
+- A READY deployment proves successful deployment, not that every live provider call, Auth email, recovery redirect, sync race, quota or mobile device journey has passed.
+- Supabase security advisor reported no security lints at review time. Performance advisor reported three unused indexes; this is informational and can reflect a newly provisioned database with little traffic.
+- Provider secrets are not decrypted or displayed in this review. Live provider authentication, rate limits, spend caps and provider availability still need explicit smoke tests.
+- No physical Android/iOS device test or full accessibility audit is claimed here.
+- Legal policy files remain drafts until reviewed and approved by the operator and qualified counsel.
 
 ## Remaining release gates
 
-1. **Reproducible installs:** commit and verify a lockfile, then use `npm ci` in CI. This repository snapshot had no npm lockfile.
-2. **Live provider verification:** configure at least one provider key server-side in Vercel, verify chat/research/vision/transcription separately, and review provider quotas, model availability and spend limits.
-3. **Global abuse protection:** decide whether the expected public traffic warrants shared quotas, edge controls, concurrency caps and spend alerts. The current in-memory limiter is not global.
-4. **Privacy and legal:** reconcile the draft policies with actual provider data flows, retention and launch markets; obtain qualified legal/privacy review and publish only approved policies.
-5. **Operations:** configure monitoring, alert routing, incident ownership, backup/recovery and rollback procedures.
-6. **Accessibility and browser QA:** complete keyboard, screen-reader, contrast, 200% zoom, reduced-motion, mobile-device and cross-browser verification.
-7. **Production identity and data:** before accounts or cloud history, select and provision identity/database services and approve tenant isolation, retention, export and deletion behavior.
-8. **Canonical domain:** configure `NEXT_PUBLIC_SITE_URL` to the verified production HTTPS origin and check canonical metadata, social cards, robots and sitemap.
-9. **Security review:** run dependency/secret scanning and adversarial tests for hostile research pages, uploads and AI output; confirm deployment headers and CORS policy.
+1. Verify Supabase Auth email confirmation and password recovery on the canonical production domain.
+2. Run authenticated multi-device conversation create/update/delete and cross-user isolation tests.
+3. Verify guest/local history behavior and account switching on shared browsers.
+4. Configure globally shared quotas, concurrency limits and provider spend alerts before broad public traffic.
+5. Complete upload malware/abuse controls and retention/deletion verification.
+6. Run keyboard, screen-reader, contrast, 200% zoom, reduced-motion and real mobile browser QA.
+7. Publish approved privacy, terms, AI disclosure, support and data-retention policies.
+8. Configure monitoring, alert routing, backup/recovery and rollback ownership.
+9. Verify live Gemini/Groq chat, research, vision and transcription against production credentials and quotas.
+10. Re-run production smoke tests after every merged release and verify the exact deployed commit.
 
 ## Go / no-go
 
-Do not announce general public launch until critical security and privacy issues are resolved, public policies are approved, real provider configuration and limits are verified, a canonical domain is set, core journeys pass production smoke tests, and operational ownership/rollback are in place. A pull request passing CI is necessary but not sufficient.
+Ozlind is a working AI workspace with account and cloud-history foundations. It is not a one-to-one clone of ChatGPT and must not be advertised as such. Do not announce full public launch until the critical release gates above have evidence and an owner.
 
-## Verification record
-
-- Repository code, existing API routes, deployment configuration and open branches were inspected before changes.
-- The pull-request head is `eb4c53fb4b56babe8f545cc1efb1054d0fabd6e2`, based on the latest inspected `main` commit `b220046be32e6e17e04bfce4444902d9f9e0edb7`.
-- GitHub Actions run `46244844583` completed successfully for the current head: lint, strict typecheck, Vitest suite and production build.
-- Vercel preview deployment `dpl_3ARdSX1PBjkNs3zpLvgj8g6oCKMK` is READY for the current head: [preview](https://ozlind-46ayhk5u8-ozlind-enterprise.vercel.app).
-- Preview smoke checks returned HTTP 200 for `/`, `/workspace`, `/settings`, `/api/health`, `/opengraph-image`, `/twitter-image`, `/robots.txt` and `/sitemap.xml`.
-- The health response includes the expected no-store, nosniff, request-ID and security headers. The `Permissions-Policy` permits same-origin microphone access.
-- `/api/ready` correctly returned `NOT_READY` on Preview: the Vercel project lists the Gemini and Groq secret variables for Production only, not Preview. Their values were not decrypted, and live upstream provider authentication, quota and spend behavior were not tested.
-- The temporary preview canonical metadata falls back to the repository's existing Vercel production alias. Set `NEXT_PUBLIC_SITE_URL` to the verified canonical HTTPS domain before general release.
-- The current preview was smoke-tested at route level; this is not a complete keyboard, screen-reader, contrast, zoom, reduced-motion or cross-browser audit.
-- Production deployment, live provider behavior, legal approval and operational ownership/rollback have not been independently verified. This pull request is not a public-launch approval.
