@@ -1,4 +1,4 @@
-const FALLBACK_SITE_URL = "https://ozlind-git-main-ozlind-enterprise.vercel.app";
+const FALLBACK_SITE_URL = "https://ozlind-zeta.vercel.app";
 
 function resolveSiteUrl(): URL {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
