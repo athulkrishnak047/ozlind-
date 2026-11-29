@@ -266,6 +266,7 @@ export function ChatWorkspace() {
     const nextActive = remaining[0] ?? { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
     setConversations(remaining.length ? remaining : [nextActive]);
     if (conversationId === activeConversationId) {
+      stopReading();
       cancelVoiceRecording();
       abortRef.current?.abort();
       abortRef.current = null;
@@ -399,7 +400,7 @@ export function ChatWorkspace() {
     window.speechSynthesis.cancel();
     const spokenText = message.content
       .replace(/```[\s\S]*?```/g, " Code block omitted. ")
-      .replace(/!?\[([^\]]+)\]\\([^)]*\\)/g, "$1")
+      .replace(/!?\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replace(/[#>*_~`|]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -480,6 +481,7 @@ export function ChatWorkspace() {
 
   function clearConversation() {
     if (isBusy) return;
+    stopReading();
     setMessages(() => []);
     setDraft("");
     setErrorMessage("");
