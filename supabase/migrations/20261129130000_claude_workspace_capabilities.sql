@@ -64,5 +64,5 @@ using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)
 drop policy if exists "Users manage their own artifacts" on public.artifacts;
 create policy "Users manage their own artifacts" on public.artifacts for all to authenticated
 using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-revoke all on public.projects, public.project_files, public.user_memories, public.artifacts from anon, public;
+revoke all on public.projects, public.project_files, public.user_memories, public.artifacts from anon, public, authenticated;
 grant select, insert, update, delete on public.projects, public.project_files, public.user_memories, public.artifacts to authenticated;
