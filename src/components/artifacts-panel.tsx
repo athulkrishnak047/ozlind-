@@ -76,7 +76,7 @@ export function ArtifactsPanel(){
     const link=document.createElement("a");link.href=url;link.download=(title.trim().replace(/[^a-z0-9-_]+/gi,"-").slice(0,60)||"ozlind-artifact")+".md";link.click();URL.revokeObjectURL(url);
   }
   if(!userId&&!error)return <main className="feature-page"><div className="feature-card feature-loading">Loading your artifacts…</div></main>;
-  if(!userId)return <FeatureSignIn title="Artifacts" description="Sign in to create, edit, preview, and keep your work across devices." error={error}/>;
+  if(!userId)return <FeatureSignIn title="Artifacts" description="Sign in to create, edit, preview, and keep your work across devices." error={error} next="/artifacts"/>;
   return <main className="feature-page">
     <header className="feature-header"><Link href="/workspace" className="feature-brand"><OzlindMark/><span>ozlind.</span></Link><nav><Link href="/workspace">Assistant</Link><Link href="/projects">Projects</Link><Link href="/memory">Memory</Link><Link href="/settings">Settings</Link></nav></header>
     <section className="feature-intro"><p className="feature-eyebrow">CREATE & REFINE</p><h1>Artifacts</h1><p>Save a response from chat, then edit, preview, and export documents, code, tables, and diagrams in a focused workspace.</p></section>
