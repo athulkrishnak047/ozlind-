@@ -700,6 +700,10 @@ export function ChatWorkspace() {
       <section className="main-panel">
         <header className="topbar">
           <button className="mobile-nav-toggle" type="button" aria-label={sidebarOpen ? "Close navigation" : "Open navigation"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((open) => !open)}><span /><span /><span /></button>
+          <Link className="mobile-brand" href="/workspace" aria-label="Ozlind workspace">
+            <OzlindMark className="mobile-brand-mark" />
+            <span>ozlind<span className="mobile-brand-period">.</span></span>
+          </Link>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>Assistant</strong></div>
           <div className="topbar-actions">
             <button className="mobile-compose-trigger" type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat">
