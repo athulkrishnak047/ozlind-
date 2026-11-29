@@ -6,6 +6,8 @@ import { ThemeToggle } from "./theme-toggle";
 import { CommandPalette } from "./command-palette";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
+import { resolveSupportedAttachmentType } from "@/lib/ai/attachments";
+import { getRegenerationContext } from "@/lib/chat";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 type Role = "user" | "assistant";
@@ -125,7 +127,9 @@ export function ChatWorkspace() {
   const abortRef = useRef<AbortController | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
+  const voiceRequestRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [isStartingRecording, setIsStartingRecording] = useState(false);
   const [accountName, setAccountName] = useState("Ozlind user");
   const isBusy = status !== "idle";
 
@@ -210,6 +214,8 @@ export function ChatWorkspace() {
   }, [draft]);
 
   useEffect(() => () => {
+    // Invalidate getUserMedia promises that resolve after this workspace unmounts.
+    voiceRequestRef.current += 1;
     abortRef.current?.abort();
     if (recorderRef.current) {
       recorderRef.current.onstop = null;
@@ -220,8 +226,15 @@ export function ChatWorkspace() {
 
 
   function cancelVoiceRecording() {
+    // Invalidate any pending permission request as well as an active recorder.
+    voiceRequestRef.current += 1;
+    setIsStartingRecording(false);
     const recorder = recorderRef.current;
-    if (!recorder) return;
+    if (!recorder) {
+      recordingChunksRef.current = [];
+      setIsRecording(false);
+      return;
+    }
     recorder.onstop = null;
     recorder.onerror = null;
     recorder.stream.getTracks().forEach((track) => track.stop());
@@ -276,36 +289,52 @@ export function ChatWorkspace() {
 
   async function toggleVoiceRecording() {
     if (isRecording) {
+      // Keep the control in its stopping state until the final data event arrives.
       recorderRef.current?.stop();
-      setIsRecording(false);
+      return;
+    }
+    if (isStartingRecording) {
+      cancelVoiceRecording();
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setErrorMessage("Voice recording is not supported in this browser.");
       return;
     }
+
+    const requestId = ++voiceRequestRef.current;
+    let pendingStream: MediaStream | null = null;
+    setIsStartingRecording(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      pendingStream = stream;
+      // A new chat, navigation, or explicit cancel may happen while permission is pending.
+      if (requestId !== voiceRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        pendingStream = null;
+        return;
+      }
+
       const preferredType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
         .find((type) => MediaRecorder.isTypeSupported(type));
       const recorder = preferredType
         ? new MediaRecorder(stream, { mimeType: preferredType })
         : new MediaRecorder(stream);
       recordingChunksRef.current = [];
-      recorderRef.current = recorder;
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) recordingChunksRef.current.push(event.data);
       };
       recorder.onerror = () => {
         stream.getTracks().forEach((track) => track.stop());
-        recorderRef.current = null;
+        if (recorderRef.current === recorder) recorderRef.current = null;
         recordingChunksRef.current = [];
         setIsRecording(false);
         setErrorMessage("The microphone recording failed. Please try again.");
       };
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
-        recorderRef.current = null;
+        if (recorderRef.current === recorder) recorderRef.current = null;
+        setIsRecording(false);
         const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
         recordingChunksRef.current = [];
         if (!blob.size) return;
@@ -339,14 +368,20 @@ export function ChatWorkspace() {
         }
       };
       recorder.start(250);
+      recorderRef.current = recorder;
+      pendingStream = null;
       setIsRecording(true);
       setErrorMessage("");
     } catch {
-      setErrorMessage("Allow microphone access in your browser to use voice input.");
-      setIsRecording(false);
+      pendingStream?.getTracks().forEach((track) => track.stop());
+      if (requestId === voiceRequestRef.current) {
+        setErrorMessage("Allow microphone access in your browser to use voice input.");
+        setIsRecording(false);
+      }
+    } finally {
+      if (requestId === voiceRequestRef.current) setIsStartingRecording(false);
     }
   }
-
   async function copyMessage(message: ChatMessage) {
     try {
       await navigator.clipboard.writeText(message.content);
@@ -401,16 +436,15 @@ export function ChatWorkspace() {
     const selectedFile = event.target.files?.[0] ?? null;
     event.target.value = "";
     if (!selectedFile) return;
-    const extension = selectedFile.name.split(".").pop()?.toLowerCase();
-    const inferredType = extension === "pdf" ? "application/pdf"
-      : extension === "png" ? "image/png"
-      : extension === "jpg" || extension === "jpeg" ? "image/jpeg"
-      : extension === "webp" ? "image/webp"
-      : extension === "mp4" ? "video/mp4"
-      : extension === "webm" ? "video/webm" : "";
-    const file = selectedFile.type ? selectedFile : inferredType
-      ? new File([selectedFile], selectedFile.name, { type: inferredType })
-      : selectedFile;
+    const resolvedType = resolveSupportedAttachmentType(selectedFile.name, selectedFile.type);
+    if (!resolvedType) {
+      setErrorMessage("Attach a PDF, PNG, JPEG, WebP, MP4, or WebM file.");
+      return;
+    }
+    // Android document providers often report application/octet-stream for real PDFs/images.
+    const declaredType = selectedFile.type.toLowerCase().split(";")[0].trim();
+    const file = declaredType === resolvedType ? selectedFile
+      : new File([selectedFile], selectedFile.name, { type: resolvedType, lastModified: selectedFile.lastModified });
     if (!ACCEPTED_ATTACHMENT_TYPES.includes(file.type)) {
       setErrorMessage("Attach a PDF, PNG, JPEG, WebP, MP4, or WebM file.");
       return;
@@ -425,11 +459,11 @@ export function ChatWorkspace() {
 
   function regenerateResponse(index: number) {
     if (isBusy) return;
-    const previousUser = messages.slice(0, index).reverse().find((message) => message.role === "user");
-    if (!previousUser) return;
-    const userIndex = messages.findIndex((message) => message.id === previousUser.id);
-    setMessages((current) => current.slice(0, userIndex + 1));
-    setDraft(previousUser.content);
+    const context = getRegenerationContext(messages, index);
+    if (!context) return;
+    // Remove the previous user turn before resubmitting it, otherwise it is sent twice.
+    setMessages(() => context.messagesBeforeTurn);
+    setDraft(context.prompt);
     setErrorMessage("");
     window.requestAnimationFrame(() => composerRef.current?.requestSubmit());
   }
@@ -853,10 +887,10 @@ export function ChatWorkspace() {
                   <OzlindIcon name="oz-globe" size={17} />
                   <span>Search</span>
                 </button>
-                <button className={`voice-button ${isRecording ? "recording" : ""}`} type="button" onClick={() => void toggleVoiceRecording()} disabled={!historyLoaded || isBusy} aria-label={isRecording ? "Stop voice recording" : "Start voice recording"} title={isRecording ? "Stop recording" : "Speak your message"}>
-                  {isRecording ? <OzlindIcon name="oz-stop" size={18} /> : <OzlindIcon name="oz-mic" size={19} />}
+                <button className={`voice-button ${isRecording ? "recording" : ""}`} type="button" onClick={() => void toggleVoiceRecording()} disabled={!historyLoaded || isBusy} aria-label={isRecording ? "Stop voice recording" : isStartingRecording ? "Cancel microphone request" : "Start voice recording"} title={isRecording ? "Stop recording" : isStartingRecording ? "Cancel microphone request" : "Speak your message"}>
+                  {isRecording || isStartingRecording ? <OzlindIcon name="oz-stop" size={18} /> : <OzlindIcon name="oz-mic" size={19} />}
                 </button>
-                <span className="composer-hint">{isRecording ? "Listening…" : "Shift + Enter for a new line"}</span>
+                <span className="composer-hint">{isRecording ? "Listening…" : isStartingRecording ? "Requesting microphone…" : "Shift + Enter for a new line"}</span>
               </div>
               {isBusy ? (
                 <button className="send-button stop-button" type="button" onClick={() => abortRef.current?.abort()} aria-label="Stop generating" title="Stop generating">

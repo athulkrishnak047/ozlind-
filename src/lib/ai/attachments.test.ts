@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { isSupportedAttachmentSignature } from "./attachments";
+import { isSupportedAttachmentSignature, resolveSupportedAttachmentType } from "./attachments";
+
+describe("resolveSupportedAttachmentType", () => {
+  it("uses the file extension when Android reports a generic MIME type", () => {
+    expect(resolveSupportedAttachmentType("notes.PDF", "application/octet-stream")).toBe("application/pdf");
+    expect(resolveSupportedAttachmentType("photo.jpg", "binary/octet-stream")).toBe("image/jpeg");
+    expect(resolveSupportedAttachmentType("clip.webm", "")).toBe("video/webm");
+  });
+
+  it("normalizes common browser MIME aliases and parameters", () => {
+    expect(resolveSupportedAttachmentType("document.bin", "application/x-pdf")).toBe("application/pdf");
+    expect(resolveSupportedAttachmentType("photo.bin", "image/jpg; charset=binary")).toBe("image/jpeg");
+  });
+
+  it("rejects unsupported MIME types and unknown generic extensions", () => {
+    expect(resolveSupportedAttachmentType("photo.gif", "application/octet-stream")).toBeNull();
+    expect(resolveSupportedAttachmentType("photo.png", "image/gif")).toBeNull();
+  });
+});
 
 describe("isSupportedAttachmentSignature", () => {
   it("accepts valid PDF, PNG, JPEG and WebP signatures", () => {
