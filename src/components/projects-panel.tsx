@@ -176,6 +176,6 @@ export function ProjectsPanel() {
   </main>;
 }
 
-export function FeatureSignIn({title,description,error=""}:{title:string;description:string;error?:string;next?:string}) {
+export function FeatureSignIn({title,description,error="",next="/projects"}:{title:string;description:string;error?:string;next?:string}) {
   return <main className="feature-page"><div className="feature-card feature-signin"><OzlindMark/><p className="feature-eyebrow">OZLIND ACCOUNT</p><h1>{title}</h1><p>{description}</p>{error && <p className="feature-alert">{error}</p>}<Link className="feature-button primary" href={`/login?next=${encodeURIComponent(next)}`}>Sign in to continue</Link><Link href="/workspace">Return to chat</Link></div></main>;
 }
