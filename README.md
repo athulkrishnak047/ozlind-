@@ -14,7 +14,7 @@ Implemented in the current application:
 - Browser microphone recording and Groq Whisper speech-to-text. This is voice input, not real-time two-way voice.
 - Guest conversation history stored locally in the browser.
 - Supabase email/password signup, sign-in, account recovery, profile storage, and per-user cloud conversation sync for authenticated users.
-- Supabase row-level security for profile, conversation, and message ownership.
+- Supabase row-level security for profile, conversation, and message ownership.\n- (In this release branch) account-owned Projects with scoped instructions and text/source knowledge files.\n- (In this release branch) explicitly opt-in personal memory with inspect/edit/delete controls; no automatic memory extraction.\n- (In this release branch) saved editable Artifacts for documents, code, tables, and diagrams.
 - Lint, strict TypeScript, Vitest, and production-build checks in GitHub Actions.
 
 Not yet implemented or not yet release-verified:
@@ -82,7 +82,7 @@ The public landing page is in `src/components/landing-page.tsx`; the chat worksp
 
 Ozlind is developed as one product: the interface, AI runtime, security boundaries, accessibility, performance, operations and user disclosures must evolve together. Preserve the existing workspace and brand while improving the product through tested, reviewable changes.
 
-The current priority is public-beta hardening. The public app is still an anonymous early foundation: it does not provide accounts, synced history, durable memory, global quotas, billing or general-purpose agent execution. Do not describe roadmap items as released capabilities.
+The current priority is public-beta hardening. Accounts and synced chat history are implemented; this branch adds the first private Projects, manually curated opt-in Memory, and editable Artifacts vertical slice. Global quotas, billing, fully capable tool/agent execution, and several advanced Claude-class workflows remain unimplemented. Do not describe in-branch code as production-available before it is merged and deployed.
 
 Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin before production launch so metadata, robots.txt and sitemap.xml use the correct domain. The workspace and settings are intentionally excluded from search indexing.
 
