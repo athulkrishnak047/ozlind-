@@ -312,19 +312,26 @@ export function ChatWorkspace() {
     void (async () => {
       try {
         const client = createClient();
-        const [{ data: projectRows, error: projectError }, { data: profile, error: profileError }, { data: memoryRows, error: memoryError }] = await Promise.all([
+        const [{ data: projectRows, error: projectError }, { data: profile, error: profileError }] = await Promise.all([
           client.from("projects").select("id,name,description,instructions,project_files(id,name,mime_type,content)").eq("user_id", accountUserId).order("updated_at", { ascending: false }),
-          client.from("profiles").select("memory_enabled").eq("id", accountUserId).maybeSingle(),
-          client.from("user_memories").select("id,category,content").eq("user_id", accountUserId).order("updated_at", { ascending: false }).limit(8)
+          client.from("profiles").select("memory_enabled").eq("id", accountUserId).maybeSingle()
         ]);
         if (projectError) throw projectError;
         if (profileError) throw profileError;
-        if (memoryError) throw memoryError;
+        const enabled = profile?.memory_enabled === true;
+        let memoryRows: SavedMemory[] = [];
+        if (enabled) {
+          const { data, error: memoryError } = await client.from("user_memories")
+            .select("id,category,content").eq("user_id", accountUserId)
+            .order("updated_at", { ascending: false }).limit(8);
+          if (memoryError) throw memoryError;
+          memoryRows = (data || []) as SavedMemory[];
+        }
         if (cancelled) return;
         const rows = (projectRows || []) as unknown as WorkspaceProject[];
         setProjects(rows);
         setSavedMemories((memoryRows || []) as SavedMemory[]);
-        setMemoryEnabled(profile?.memory_enabled === true);
+        setMemoryEnabled(enabled);
         const requested = new URLSearchParams(window.location.search).get("project") || "";
         let remembered = "";
         try { remembered = window.localStorage.getItem(`ozlind:active-project:${accountUserId}`) || ""; } catch { /* Optional preference. */ }
