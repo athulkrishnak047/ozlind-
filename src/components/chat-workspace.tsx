@@ -9,7 +9,7 @@ import { OzlindIcon } from "./ozlind-icon";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 type Role = "user" | "assistant";
-type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; sources?: { title: string; url: string }[] };
+type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; feedback?: "up" | "down"; sources?: { title: string; url: string }[] };
 type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
@@ -119,6 +119,8 @@ export function ChatWorkspace() {
   const [status, setStatus] = useState<"idle" | "connecting" | "streaming">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const [speakingId, setSpeakingId] = useState("");
+  const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -213,6 +215,8 @@ export function ChatWorkspace() {
   useEffect(() => () => {
     voiceSessionRef.current += 1;
     abortRef.current?.abort();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    speechRef.current = null;
     if (recorderRef.current) {
       recorderRef.current.onstop = null;
       recorderRef.current.stream.getTracks().forEach((track) => track.stop());
@@ -239,6 +243,7 @@ export function ChatWorkspace() {
   }
 
   function startNewChat() {
+    stopReading();
     cancelVoiceRecording();
     abortRef.current?.abort();
     abortRef.current = null;
@@ -261,6 +266,7 @@ export function ChatWorkspace() {
     const nextActive = remaining[0] ?? { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
     setConversations(remaining.length ? remaining : [nextActive]);
     if (conversationId === activeConversationId) {
+      stopReading();
       cancelVoiceRecording();
       abortRef.current?.abort();
       abortRef.current = null;
@@ -274,6 +280,7 @@ export function ChatWorkspace() {
 
   function openConversation(conversationId: string) {
     if (isBusy || conversationId === activeConversationId) return;
+    stopReading();
     cancelVoiceRecording();
     abortRef.current?.abort();
     abortRef.current = null;
@@ -375,6 +382,82 @@ export function ChatWorkspace() {
     }
   }
 
+  function stopReading() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    speechRef.current = null;
+    setSpeakingId("");
+  }
+
+  function readMessageAloud(message: ChatMessage) {
+    if (speakingId === message.id) {
+      stopReading();
+      return;
+    }
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      setErrorMessage("Read aloud is not supported in this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const spokenText = message.content
+      .replace(/```[\s\S]*?```/g, " Code block omitted. ")
+      .replace(/!?\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[#>*_~`|]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!spokenText) return;
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.rate = 1;
+    utterance.onstart = () => setSpeakingId(message.id);
+    utterance.onend = () => {
+      if (speechRef.current === utterance) {
+        speechRef.current = null;
+        setSpeakingId("");
+      }
+    };
+    utterance.onerror = () => {
+      if (speechRef.current === utterance) {
+        speechRef.current = null;
+        setSpeakingId("");
+        setErrorMessage("Ozlind could not read this response aloud.");
+      }
+    };
+    speechRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function deleteMessage(message: ChatMessage) {
+    if (isBusy || !window.confirm("Delete this message? This cannot be undone.")) return;
+    if (speakingId === message.id) stopReading();
+    setMessages((current) => {
+      const index = current.findIndex((item) => item.id === message.id);
+      if (index < 0) return current;
+      // Removing a user prompt also removes every response that depended on it.
+      return message.role === "user" ? current.slice(0, index) : current.filter((item) => item.id !== message.id);
+    });
+  }
+
+  function rateMessage(message: ChatMessage, feedback: "up" | "down") {
+    if (isBusy) return;
+    setMessages((current) => current.map((item) =>
+      item.id === message.id
+        ? { ...item, feedback: item.feedback === feedback ? undefined : feedback }
+        : item
+    ));
+  }
+
+  async function shareMessage(message: ChatMessage) {
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "Ozlind response", text: message.content });
+      } else {
+        await copyMessage(message);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      await copyMessage(message);
+    }
+  }
+
   function exportConversation() {
     if (!activeConversation || activeConversation.messages.length === 0) return;
     const markdown = [
@@ -402,10 +485,28 @@ export function ChatWorkspace() {
   }
 
   function clearConversation() {
-    if (isBusy) return;
+    if (isBusy || messages.length === 0) return;
+    if (!window.confirm("Clear all messages in this conversation? This cannot be undone.")) return;
+    stopReading();
     setMessages(() => []);
     setDraft("");
     setErrorMessage("");
+  }
+
+  function retryLastResponse() {
+    if (isBusy) return;
+    const lastUserIndex = messages.findLastIndex((message) => message.role === "user");
+    if (lastUserIndex < 0) return;
+    const lastUserMessage = messages[lastUserIndex];
+    // The original binary attachment is not retained in browser history.
+    if (lastUserMessage.content.includes("[Attached file:")) {
+      setErrorMessage("Please attach the original file again, then resend your request.");
+      return;
+    }
+    setMessages((current) => current.slice(0, lastUserIndex));
+    setDraft(lastUserMessage.content);
+    setErrorMessage("");
+    window.requestAnimationFrame(() => composerRef.current?.requestSubmit());
   }
 
   function editMessage(message: ChatMessage, index: number) {
@@ -793,16 +894,24 @@ export function ChatWorkspace() {
                       </div>
                     )}
                     {message.role === "assistant" && message.content && (
-                      <div className="message-actions">
-                        <button type="button" onClick={() => void copyMessage(message)}><OzlindIcon name={copiedId === message.id ? "oz-check" : "oz-copy"} size={14} />{copiedId === message.id ? "Copied" : "Copy"}</button>
+                      <div className="message-actions" aria-label="Assistant message actions">
+                        <button type="button" onClick={() => void copyMessage(message)} aria-label="Copy response" title="Copy response"><OzlindIcon name={copiedId === message.id ? "oz-check" : "oz-copy"} size={15} />{copiedId === message.id ? "Copied" : "Copy"}</button>
+                        <button type="button" onClick={() => readMessageAloud(message)} aria-label={speakingId === message.id ? "Stop reading aloud" : "Read response aloud"} title={speakingId === message.id ? "Stop reading aloud" : "Read aloud"} aria-pressed={speakingId === message.id}>
+                          <OzlindIcon name={speakingId === message.id ? "oz-stop" : "oz-voice-wave"} size={15} />{speakingId === message.id ? "Stop" : "Read aloud"}
+                        </button>
                         {!isBusy && message.id === messages[messages.length - 1]?.id && (
-                          <button type="button" onClick={() => regenerateResponse(index)}><OzlindIcon name="oz-regenerate" size={14} />Regenerate</button>
+                          <button type="button" onClick={() => regenerateResponse(index)} aria-label="Regenerate response" title="Regenerate response"><OzlindIcon name="oz-regenerate" size={15} />Regenerate</button>
                         )}
+                        <button type="button" onClick={() => rateMessage(message, "up")} aria-label="Good response" title="Good response" aria-pressed={message.feedback === "up"}><OzlindIcon name="oz-like" size={15} /></button>
+                        <button type="button" onClick={() => rateMessage(message, "down")} aria-label="Bad response" title="Bad response" aria-pressed={message.feedback === "down"}><OzlindIcon name="oz-dislike" size={15} /></button>
+                        <button type="button" onClick={() => void shareMessage(message)} aria-label="Share response" title="Share response"><OzlindIcon name="oz-share" size={15} />Share</button>
+                        <button type="button" onClick={() => deleteMessage(message)} aria-label="Delete message" title="Delete message"><OzlindIcon name="oz-trash" size={15} /></button>
                       </div>
                     )}
                     {message.role === "user" && !isBusy && (
-                      <div className="message-actions">
-                        <button type="button" onClick={() => editMessage(message, index)}><OzlindIcon name="oz-edit" size={14} />Edit</button>
+                      <div className="message-actions" aria-label="Your message actions">
+                        <button type="button" onClick={() => editMessage(message, index)} aria-label="Edit message" title="Edit message"><OzlindIcon name="oz-edit" size={15} />Edit</button>
+                        <button type="button" onClick={() => deleteMessage(message)} aria-label="Delete message" title="Delete message"><OzlindIcon name="oz-trash" size={15} />Delete</button>
                       </div>
                     )}
                   </div>
@@ -814,7 +923,7 @@ export function ChatWorkspace() {
         </div>
 
         <div className="composer-area">
-          {errorMessage && <div className="error-banner" role="alert"><span>!</span>{errorMessage}<button type="button" onClick={() => setErrorMessage("")} aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
+          {errorMessage && <div className="error-banner" role="alert"><span>!</span><span className="error-message-text">{errorMessage}</span>{!isBusy && messages.some((message) => message.role === "user" && !message.content.includes("[Attached file:")) && <button className="error-retry-button" type="button" onClick={retryLastResponse}>Retry</button>}<button type="button" onClick={() => setErrorMessage("")} className="error-dismiss-button" aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
           <form className="composer" onSubmit={sendMessage} ref={composerRef}>
             <input
               ref={fileInputRef}
