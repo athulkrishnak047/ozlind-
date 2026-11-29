@@ -14,7 +14,8 @@ function safeNextPath(): string {
 }
 
 function callbackUrl(next: string): string {
-  return `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || window.location.origin;
+  return `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
 }
 
 export function AuthPanel({ resetPassword = false }: { resetPassword?: boolean }) {
@@ -70,7 +71,7 @@ export function AuthPanel({ resetPassword = false }: { resetPassword?: boolean }
           password,
           options: {
             emailRedirectTo: callbackUrl("/workspace"),
-            data: { display_name: email.trim().split("@")[0].slice(0, 48) }
+            data: { name: email.trim().split("@")[0].slice(0, 48) }
           }
         });
         if (signupError) throw signupError;
