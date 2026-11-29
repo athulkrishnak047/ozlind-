@@ -148,7 +148,7 @@ export function SettingsPanel() {
     <aside className="settings-rail">
       <Link href="/workspace" className="settings-brand"><OzlindMark /><span>ozlind<span>.</span></span></Link>
       <p className="settings-rail-label">WORKSPACE</p><Link href="/workspace" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> Assistant</Link>
-      <p className="settings-rail-label">PREFERENCES</p>
+      <Link href="/projects" className="settings-rail-link"><OzlindIcon name="oz-projects" size={17} /> Projects</Link><Link href="/artifacts" className="settings-rail-link"><OzlindIcon name="oz-code" size={17} /> Artifacts</Link><Link href="/memory" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> Memory</Link><p className="settings-rail-label">PREFERENCES</p>
       <a href="#appearance" className="settings-rail-link active"><OzlindIcon name="oz-sun" size={17} /> Appearance</a>
       <a href="#account" className="settings-rail-link"><OzlindIcon name="oz-user" size={17} /> Account</a>
       <a href="#privacy" className="settings-rail-link"><OzlindIcon name="oz-shield" size={17} /> Privacy & data</a>
