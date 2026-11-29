@@ -1,8 +1,13 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/" },
-    sitemap: "https://ozlind-git-main-ozlind-enterprise.vercel.app/sitemap.xml"
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/api/", "/workspace", "/settings"]
+    },
+    sitemap: new URL("/sitemap.xml", siteUrl).toString()
   };
 }

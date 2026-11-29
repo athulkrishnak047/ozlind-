@@ -1,14 +1,26 @@
 import type { Metadata, Viewport } from "next";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 import "./ozlind-design.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
   title: { default: "Ozlind — Think clearly. Build boldly.", template: "%s · Ozlind" },
-  description: "Ozlind is a thoughtful AI workspace for exploring ideas, solving problems, and building what matters.",
-  metadataBase: new URL("https://ozlind-git-main-ozlind-enterprise.vercel.app"),
-  openGraph: { title: "Ozlind — Think clearly. Build boldly.", description: "A clearer space to think, create, and move forward with AI.", siteName: "Ozlind", type: "website" },
+  description: "Ozlind is a thoughtful AI workspace for exploring ideas, researching, creating, and solving problems.",
   applicationName: "Ozlind",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Ozlind — Think clearly. Build boldly.",
+    description: "A clearer space to think, create, research, and move forward with AI.",
+    siteName: "Ozlind",
+    type: "website"
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ozlind — Think clearly. Build boldly.",
+    description: "A clearer space to think, create, research, and move forward with AI."
+  },
   robots: { index: true, follow: true }
 };
 

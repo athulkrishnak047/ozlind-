@@ -13,7 +13,7 @@ describe("POST /api/transcribe", () => {
     delete process.env.GROQ_API_KEY;
     const response = await POST(new Request("https://ozlind.test/api/transcribe", {
       method: "POST",
-      headers: { "x-real-ip": "transcribe-no-provider-test" }
+      headers: { "x-real-ip": "203.0.113.21" }
     }));
 
     expect(response.status).toBe(503);
@@ -28,7 +28,7 @@ describe("POST /api/transcribe", () => {
     const response = await POST(new Request("https://ozlind.test/api/transcribe", {
       method: "POST",
       headers: {
-        "x-real-ip": "transcribe-invalid-content-type-test",
+        "x-real-ip": "203.0.113.22",
         "content-type": "application/octet-stream"
       },
       body: "not a multipart upload"
@@ -47,7 +47,7 @@ describe("POST /api/transcribe", () => {
     const request = new Request("https://ozlind.test/api/transcribe", {
       method: "POST",
       headers: {
-        "x-real-ip": "transcribe-oversized-chunked-test",
+        "x-real-ip": "203.0.113.23",
         "content-type": "multipart/form-data; boundary=ozlind-test-boundary"
       },
       body: oversizedBody

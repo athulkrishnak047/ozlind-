@@ -1,7 +1,7 @@
 import { transcribe } from "ai";
 import { createGroq } from "@ai-sdk/groq";
-import { consumeAiRateLimit } from "@/lib/ai/access";
-import { jsonFailure } from "@/lib/http";
+import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
+import { jsonFailure, jsonPayload } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,11 +25,6 @@ class AudioPayloadTooLargeError extends Error {
     super("The audio upload is too large.");
     this.name = "AudioPayloadTooLargeError";
   }
-}
-
-function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  return request.headers.get("x-real-ip") || forwarded || "unknown";
 }
 
 async function readBoundedBody(request: Request): Promise<Uint8Array> {
@@ -63,13 +58,13 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!await consumeAiRateLimit(clientKey(request))) {
+  if (!await consumeAiRateLimit(getRequestClientKey(request))) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
     return response;
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!process.env.GROQ_API_KEY?.trim()) {
     return jsonFailure("TRANSCRIPTION_UNAVAILABLE", "Voice transcription is not configured yet.", 503);
   }
 
@@ -109,18 +104,29 @@ export async function POST(request: Request): Promise<Response> {
     return jsonFailure("UNSUPPORTED_AUDIO", "Use a WebM, MP4, MP3, WAV, OGG, or FLAC recording.", 415);
   }
 
+  const timeoutSignal = AbortSignal.timeout(25_000);
+  const requestSignal = AbortSignal.any([request.signal, timeoutSignal]);
+
   try {
-    const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroq({ apiKey: process.env.GROQ_API_KEY!.trim() });
     const result = await transcribe({
       model: groq.transcription("whisper-large-v3-turbo"),
-      audio: new Uint8Array(await audio.arrayBuffer())
+      audio: new Uint8Array(await audio.arrayBuffer()),
+      abortSignal: requestSignal,
+      maxRetries: 0
     });
     const transcript = result.text.trim();
     if (!transcript) {
       return jsonFailure("EMPTY_TRANSCRIPT", "No speech could be detected. Try recording again.", 422);
     }
-    return Response.json({ text: transcript, language: result.language ?? null });
+    return jsonPayload({ text: transcript, language: result.language ?? null });
   } catch {
+    if (request.signal.aborted) {
+      return jsonFailure("REQUEST_CANCELLED", "Voice transcription was cancelled.", 499);
+    }
+    if (timeoutSignal.aborted) {
+      return jsonFailure("TRANSCRIPTION_TIMEOUT", "Voice transcription took too long. Please try a shorter recording.", 504);
+    }
     return jsonFailure("TRANSCRIPTION_FAILED", "Voice transcription failed. Please try again.", 502);
   }
 }

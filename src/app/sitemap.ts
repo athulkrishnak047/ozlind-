@@ -1,10 +1,8 @@
 import type { MetadataRoute } from "next";
-
-const siteUrl = "https://ozlind-git-main-ozlind-enterprise.vercel.app";
+import { siteUrl } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: siteUrl, changeFrequency: "weekly", priority: 1 },
-    { url: `${siteUrl}/workspace`, changeFrequency: "monthly", priority: 0.8 }
+    { url: siteUrl.toString(), changeFrequency: "weekly", priority: 1 }
   ];
 }
