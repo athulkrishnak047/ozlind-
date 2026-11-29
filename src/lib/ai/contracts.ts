@@ -28,7 +28,12 @@ export function parseChatRequest(raw: string): ParsedChatRequest {
   }
 
   const body = value as Record<string, unknown>;
-  const workspaceContext = body.workspaceContext ?? "";\n  if (typeof workspaceContext !== "string" || workspaceContext.length > 10_000) {\n    return { ok: false, code: "INVALID_MESSAGES", message: "Workspace context is invalid or too large." };\n  }\n\n  const provider = body.provider ?? "auto";
+  const workspaceContext = body.workspaceContext ?? "";
+  if (typeof workspaceContext !== "string" || workspaceContext.length > 10_000) {
+    return { ok: false, code: "INVALID_MESSAGES", message: "Workspace context is invalid or too large." };
+  }
+
+  const provider = body.provider ?? "auto";
   if (provider !== "auto" && provider !== "gemini" && provider !== "groq") {
     return { ok: false, code: "INVALID_MESSAGES", message: "The selected provider is not supported." };
   }
