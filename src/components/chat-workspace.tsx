@@ -810,6 +810,7 @@ export function ChatWorkspace() {
         const form = new FormData();
         form.append("file", selectedAttachment, selectedAttachment.name);
         form.append("messages", JSON.stringify(requestMessages));
+        form.append("workspaceContext", workspaceContext);
         const response = await fetch("/api/vision", {
           method: "POST",
           body: form,
@@ -857,7 +858,7 @@ export function ChatWorkspace() {
         const response = await fetch("/api/research", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ provider, messages: requestMessages }),
+          body: JSON.stringify({ provider, messages: requestMessages, workspaceContext }),
           cache: "no-store",
           signal: researchController.signal
         });
