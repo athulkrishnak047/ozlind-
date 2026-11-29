@@ -1,6 +1,6 @@
 # AI platform threat model
 
-**Scope:** Public anonymous Gemini/Groq chat, live research, multimodal file analysis, speech-to-text, and browser-local chat workspace.
+**Scope:** Public Gemini/Groq chat, live research, multimodal file analysis, speech-to-text, Supabase-authenticated accounts, cloud conversation history, and browser-local guest history.
 
 ## Security principles
 
@@ -23,12 +23,12 @@
 | Research/web prompt injection | Research system policy treats user content and web results as untrusted; research tools limited to web search and page visits | Tool-output isolation, domain policy, adversarial page tests, source review |
 | Attachment prompt injection | Gemini vision system instruction separates policy from user/file content; embedded instructions are treated as file content | Adversarial PDF/image/video test corpus, OCR/parser isolation and malware scanning |
 | Unauthorized backend actions | No general-purpose privileged tool loop, shell, database or filesystem access exposed to models | Typed tool registry, per-tool authorization, approval gates and audit trail before tools |
-| Cross-user data exposure | No server-side conversation persistence; history stays in browser | Tenant-scoped authorization and isolation tests before accounts/sync |
+| Cross-user data exposure | Supabase Auth plus owner-scoped RLS on profiles, conversations and messages; message policies verify parent conversation ownership | Adversarial cross-tenant read/write/IDOR tests, account-switching tests and deletion/export drills |
 | Sensitive logs | No prompts, completions, credentials, or raw provider errors intentionally logged | Central redaction policy and log access controls |
 | Provider outage | Pre-first-token fallback for chat; research provider fallback; bounded timeouts | Provider health metrics and measured routing policy |
 | Malicious uploads | MIME allowlist, signature checks and strict body/file size limits | Malware scanning, isolated parsing, quotas, retention and deletion before broader uploads |
 | Cross-origin abuse | No permissive wildcard CORS policy | Explicit origin policy and CSRF/abuse review if browser integrations expand |
-| Local device exposure | Browser-local history only; users can clear local conversations | Optional local lock and explicit retention controls |
+| Local device exposure | Guest history and per-account browser cache may remain in local storage; users can clear local/cloud history in settings | Shared-device account-switching tests, explicit retention controls and optional local lock |
 | Supply-chain compromise | Exact direct dependency versions and lockfile | Automated dependency advisories, secret scanning, reviewed updates and provenance checks |
 
 ## Known limitations
@@ -37,7 +37,7 @@
 - Prompt-injection instructions in system prompts are defense-in-depth, not a formal guarantee. Models can still make mistakes.
 - Web research may retrieve malicious or misleading pages. Sources must be independently assessed; page content must never be treated as trusted policy.
 - File signature checks establish a plausible file type, not that a file is safe. Provider-side processing does not replace malware scanning or isolated parsing.
-- Current endpoints are anonymous and public. No authenticated user identity, tenant isolation, account-level quotas, or server-side data ownership exists yet.
+- AI generation endpoints are still publicly callable; account authentication does not itself provide global abuse protection or account-level spend quotas. Supabase Auth and RLS protect cloud profile/conversation/message data, but tenant-isolation and IDOR testing remains a release gate.
 - No general-purpose model tool execution is currently enabled. Do not add privileged tools until the controls below are implemented.
 
 ## Required release gates before new capabilities
@@ -52,11 +52,11 @@
 7. Audit who requested what, which tool ran, what was authorized, and the outcome without logging secrets or full private prompts.
 8. Add adversarial prompt-injection, cross-tenant and authorization tests.
 
-### Before accounts, server-side history or memory
-- Define data ownership, tenant isolation, retention, export and deletion behavior.
-- Enforce authorization in every query and storage operation.
+### Before expanding accounts, server-side history or memory
+- Verify data ownership, tenant isolation, retention, export and deletion behavior with integration tests.
+- Enforce authorization in every query and storage operation; never trust client-supplied user IDs.
 - Test IDOR, cross-tenant reads/writes, session fixation, CSRF, account recovery and privilege escalation.
-- Keep memory inspectable, user-controlled and deletable; propagate deletion to derived indexes.
+- Keep any future memory inspectable, user-controlled and deletable; propagate deletion to derived indexes.
 
 ### Before public launch of expanded backend features
 - Run lint, strict typecheck, unit, route-contract, integration and security regression suites.

@@ -4,17 +4,29 @@ Ozlind is a public, provider-independent AI workspace designed to grow into a re
 
 ## Current product status
 
-The current foundation includes:
-- A public Next.js App Router application and chat workspace.
-- Streaming text chat through server-side Gemini and Groq adapters.
-- Provider preference with pre-first-token fallback.
-- Live web research through Gemini Google Search grounding, with Groq Compound fallback.
-- Gemini-powered analysis for supported PDFs, images, and short videos (10 MB upload limit).
-- Browser microphone capture and Groq Whisper speech-to-text.
-- Browser-local conversation history; no account or cloud synchronization.
-- Bounded request validation, provider timeouts, output limits, and best-effort in-memory abuse protection.
+Ozlind is an original AI workspace. It is not a ChatGPT rebrand and does not claim full feature parity.
 
-This is an early platform foundation, not a claim of feature parity with ChatGPT. Real-time bidirectional voice, durable memory, accounts, cloud history, tool execution, agents, and billing remain future capabilities. File understanding is available through a separate Gemini-powered multimodal route.
+Implemented in the current application:
+- Chat-first Next.js workspace with responsive desktop/mobile navigation, theme settings, command palette, conversation search, and message actions.
+- Streaming Gemini and Groq text chat, user provider preference, bounded generation, cancellation, and pre-first-token fallback.
+- Live web research with provider fallback and source links.
+- Gemini-powered understanding of supported PDFs, images, and short videos (10 MB upload limit).
+- Browser microphone recording and Groq Whisper speech-to-text. This is voice input, not real-time two-way voice.
+- Guest conversation history stored locally in the browser.
+- Supabase email/password signup, sign-in, account recovery, profile storage, and per-user cloud conversation sync for authenticated users.
+- Supabase row-level security for profile, conversation, and message ownership.
+- Lint, strict TypeScript, Vitest, and production-build checks in GitHub Actions.
+
+Not yet implemented or not yet release-verified:
+- Opt-in persistent memory with inspect/edit/delete and provenance.
+- Projects with scoped instructions, files, and project memory.
+- Editable artifacts for documents, code, tables, charts, and diagrams.
+- Image generation, real-time bidirectional voice, and voice interruption.
+- General tool registry, approval flows, sandboxed code execution, and durable agents.
+- Plugin/integration marketplace, developer API, billing, teams, and enterprise controls.
+- Globally shared quotas, complete observability/SLOs, and full device/browser accessibility verification.
+
+A capability is not considered production-ready solely because code exists or CI passes. Live provider credentials, quota behavior, privacy/legal approval, operational controls, and real-device journeys need separate verification.
 
 ## Technology foundation
 
@@ -42,6 +54,8 @@ Configure at least one provider key locally to enable AI responses. Provider cre
 In Vercel Project Settings → Environment Variables, configure at least one:
 - `GEMINI_API_KEY`
 - `GROQ_API_KEY`
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
 Optional model overrides:
 - `GEMINI_MODEL`
@@ -62,7 +76,7 @@ Or run all checks in sequence with `npm run verify`.
 
 ## Product experience
 
-The public landing page is in `src/components/landing-page.tsx`; the chat workspace is served at `/workspace`. The workspace supports streamed Gemini/Groq responses, provider preference, stop generation, copy, prompt starters, live research, voice-to-text, and browser-local conversation history. Local history is not synced across devices.
+The public landing page is in `src/components/landing-page.tsx`; the chat workspace is served at `/workspace`. The workspace supports streamed Gemini/Groq responses, provider preference, stop generation, message actions, live research, voice-to-text, and attachments. Guests keep browser-local history; authenticated users can sync conversations through Supabase.
 
 ## Product and release quality
 
@@ -108,12 +122,12 @@ Provider keys and model IDs remain server-side. See [AI orchestration](docs/ai/o
 
 ## Security and scaling posture
 
-- The current endpoints are anonymous and public; no visitor-supplied owner token is required.
+- AI generation endpoints are publicly callable with bounded inputs and best-effort abuse controls; account and cloud-data access uses Supabase Auth and row-level security.
 - A bounded in-memory sliding window provides best-effort per-instance abuse protection using Vercel's normalized client-IP header. Vercel serverless instances do not share memory, so this is not a global quota or a guarantee against distributed abuse.
 - Chat and research require JSON content types; successful JSON AI responses include a request ID in the body and response header. Chat SSE includes the same request ID in each lifecycle event.
 - Speech transcription is bounded by upload size and an explicit cancellation/timeout budget.
 - Request bodies, audio size, provider timeouts, and output tokens are bounded.
-- No Redis, Upstash, database, account system, or cloud conversation store is currently required.
+- Supabase is used for authenticated profiles and cloud conversation/message storage. Guest history remains browser-local.
 - Provider secrets remain server-side. Do not expose them in client bundles or logs.
 - External websites calling Ozlind APIs cross-origin require an explicit CORS policy; public browser access alone does not imply unrestricted cross-origin API access.
 

@@ -44,7 +44,7 @@ Authentication and authorization are not currently implemented because the curre
 
 ## Data and identity decisions
 
-No production database, vector store, or identity provider is provisioned. Basic PDF, image, and short-video analysis is available through a separate Gemini route; durable cloud storage and identity are not. Choose these only after defining data residency, retention, deletion/export, tenant isolation, traffic, and cost requirements.
+Supabase is provisioned for account identity and cloud conversation storage. Email/password signup, sign-in, account recovery, profiles, conversations, and messages are implemented. Row Level Security scopes profile, conversation, and message access to the authenticated owner. Guest conversations remain browser-local. The chat workspace reads and synchronizes authenticated conversations through the browser Supabase client; the AI generation endpoints remain public and separately rate-limited. This foundation is implemented in code but still requires adversarial tenant-isolation, export/deletion, account-recovery, and production email-flow verification. No vector store or durable personal-memory system is provisioned.
 
 Memory must be opt-in, user-visible, inspectable, editable, and deletable. A vector index must never become the source of truth for user consent or deletion.
 

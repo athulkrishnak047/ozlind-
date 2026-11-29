@@ -46,7 +46,7 @@ export function LandingPage() {
           <a href="#capabilities">Capabilities</a>
           <a href="#approach">Our approach</a>
         </nav>
-        <div className="site-nav-actions"><ThemeToggle /><Link className="site-nav-cta" href="/workspace">Open Ozlind <OzlindIcon name="oz-chevron-right" size={15} /></Link></div>
+        <div className="site-nav-actions"><ThemeToggle /><Link className="site-nav-login" href="/login">Sign in</Link><Link className="site-nav-cta" href="/workspace">Open Ozlind <OzlindIcon name="oz-chevron-right" size={15} /></Link></div>
       </header>
 
       <section className="site-hero">
@@ -61,8 +61,8 @@ export function LandingPage() {
             <a href="#capabilities" className="site-secondary-cta">Explore capabilities</a>
           </div>
           <div className="site-hero-meta">
-            <span><i /> No account required</span>
-            <span><i /> History stays in this browser</span>
+            <span><i /> Guest chat available</span>
+            <span><i /> Sign in for cross-device chat sync</span>
           </div>
         </div>
 

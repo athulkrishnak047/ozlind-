@@ -2117,3 +2117,8 @@ html[data-motion="reduced"] .suggestion-card { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .welcome-quick-actions button,.suggestion-card { transition: none; }
 }
+
+
+.site-nav-login{display:inline-flex;min-height:40px;align-items:center;padding:0 8px;color:#c5cbd2;font-size:11px;font-weight:620;text-decoration:none;transition:color .18s ease}
+.site-nav-login:hover{color:#fff}
+@media(max-width:640px){.site-nav-login{min-height:36px;padding-inline:5px}.site-nav-actions{gap:8px}.site-nav-cta{min-height:36px;padding-inline:10px;gap:8px}}
