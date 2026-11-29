@@ -86,7 +86,7 @@ Ozlind is developed as one product: the interface, AI runtime, security boundari
 
 The current priority is public-beta hardening. Accounts and synced chat history are implemented; this branch adds the first private Projects, manually curated opt-in Memory, and editable Artifacts vertical slice. Global quotas, billing, fully capable tool/agent execution, and several advanced Claude-class workflows remain unimplemented. Do not describe in-branch code as production-available before it is merged and deployed.
 
-Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin before production launch so metadata, robots.txt and sitemap.xml use the correct domain. The workspace and settings are intentionally excluded from search indexing.
+Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin before production launch so metadata, robots.txt and sitemap.xml use the correct domain. The workspace, settings, login, Projects, Memory, and Artifacts are intentionally excluded from search indexing.
 
 Start with the [UI/UX documentation index](docs/product/ui-ux-index.md).
 
