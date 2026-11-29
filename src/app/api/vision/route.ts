@@ -1,3 +1,4 @@
+import { rejectCrossSiteRequest } from "@/lib/http/origin";
 import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
 import { isSupportedAttachmentSignature, SUPPORTED_ATTACHMENT_TYPES } from "@/lib/ai/attachments";
 import { parseChatRequest } from "@/lib/ai/contracts";
@@ -41,6 +42,9 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const crossSiteRejection = rejectCrossSiteRequest(request);
+  if (crossSiteRejection) return crossSiteRejection;
+
   if (!await consumeAiRateLimit(getRequestClientKey(request))) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
