@@ -91,11 +91,12 @@ Known gaps: no real-time two-way voice, no image/document/video input pipeline, 
 **Exit gate:** sandbox threat review, adversarial tests, permission tests, and complete run observability.
 
 ### Phase 6 — Accounts, sync, and personal memory
-- [ ] Select identity provider and define account recovery and session security.
-- [ ] Define data model, tenant isolation, encryption, backup, export, and deletion.
+- [x] Provision Supabase Auth and account recovery using email/password.
+- [x] Add profiles, conversations, and messages with owner-scoped row-level security.
+- [x] Add authenticated cloud conversation sync and cross-device continuity in the workspace.
+- [ ] Complete adversarial tenant-isolation, account recovery, export, and deletion drills.
 - [ ] Add opt-in memory with inspect/edit/delete controls and provenance.
-- [ ] Add cloud conversation sync and cross-device continuity.
-- [ ] Define retention, privacy notices, consent, and data-subject workflows.
+- [ ] Finalize retention, privacy notices, consent, and data-subject workflows.
 
 **Exit gate:** tenant-isolation tests, deletion/export drills, security review, and privacy documentation before public rollout.
 
