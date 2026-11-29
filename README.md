@@ -131,7 +131,7 @@ Provider keys and model IDs remain server-side. See [AI orchestration](docs/ai/o
 - Provider secrets remain server-side. Do not expose them in client bundles or logs.
 - External websites calling Ozlind APIs cross-origin require an explicit CORS policy; public browser access alone does not imply unrestricted cross-origin API access.
 
-Identity, cloud persistence, durable memory, retrieval, in-chat tool execution, agents, real-time voice, and billing require dedicated privacy, tenancy, safety, cost, and lifecycle designs before release. Basic PDF, image, and short-video analysis is already available through `/api/vision`.
+Automatic memory extraction, project sharing/collaboration, large binary knowledge storage, image generation, in-chat tool execution, sandboxed code, durable agents, real-time two-way voice, public API keys, and billing require dedicated privacy, tenancy, safety, cost, and lifecycle designs before release. Manually curated memory is opt-in; project and artifact data is account-scoped. Basic PDF, image, and short-video analysis is already available through `/api/vision`.
 
 ## Product and UI/UX documents
 
