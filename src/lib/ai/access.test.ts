@@ -3,12 +3,14 @@ import { consumeAiRateLimit, getRequestClientKey } from "./access";
 
 const originalUrl = process.env.UPSTASH_REDIS_REST_URL;
 const originalToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+const originalNodeEnv = process.env.NODE_ENV;
 
 afterEach(() => {
   if (originalUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
   else process.env.UPSTASH_REDIS_REST_URL = originalUrl;
   if (originalToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
   else process.env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+  process.env.NODE_ENV = originalNodeEnv;
 });
 
 describe("AI access controls", () => {
@@ -19,6 +21,13 @@ describe("AI access controls", () => {
     for (let i = 0; i < 8; i += 1) expect(await consumeAiRateLimit(client, 10_000 + i)).toBe(true);
     expect(await consumeAiRateLimit(client, 10_100)).toBe(false);
     expect(await consumeAiRateLimit(client, 71_001)).toBe(true);
+  });
+
+  it("fails closed in production when shared rate limiting is not configured", async () => {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    process.env.NODE_ENV = "production";
+    await expect(consumeAiRateLimit("203.0.113.90")).rejects.toThrow("shared rate limiter");
   });
 
   it("uses only a valid platform client-IP header", () => {
