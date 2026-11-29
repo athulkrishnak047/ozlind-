@@ -71,6 +71,13 @@ Do not announce general public launch until critical security and privacy issues
 
 ## Verification record
 
-- Repository code and open branches were inspected before changes.
-- This hardening branch is based on the latest inspected `main` commit shown above.
-- CI, production deployment, live provider credentials, full visual QA and legal approval have not yet been verified for this branch.
+- Repository code, existing API routes, deployment configuration and open branches were inspected before changes.
+- The pull-request head is `eb4c53fb4b56babe8f545cc1efb1054d0fabd6e2`, based on the latest inspected `main` commit `b220046be32e6e17e04bfce4444902d9f9e0edb7`.
+- GitHub Actions run `46244844583` completed successfully for the current head: lint, strict typecheck, Vitest suite and production build.
+- Vercel preview deployment `dpl_3ARdSX1PBjkNs3zpLvgj8g6oCKMK` is READY for the current head: [preview](https://ozlind-46ayhk5u8-ozlind-enterprise.vercel.app).
+- Preview smoke checks returned HTTP 200 for `/`, `/workspace`, `/settings`, `/api/health`, `/opengraph-image`, `/twitter-image`, `/robots.txt` and `/sitemap.xml`.
+- The health response includes the expected no-store, nosniff, request-ID and security headers. The `Permissions-Policy` permits same-origin microphone access.
+- `/api/ready` correctly returned `NOT_READY` on Preview: the Vercel project lists the Gemini and Groq secret variables for Production only, not Preview. Their values were not decrypted, and live upstream provider authentication, quota and spend behavior were not tested.
+- The temporary preview canonical metadata falls back to the repository's existing Vercel production alias. Set `NEXT_PUBLIC_SITE_URL` to the verified canonical HTTPS domain before general release.
+- The current preview was smoke-tested at route level; this is not a complete keyboard, screen-reader, contrast, zoom, reduced-motion or cross-browser audit.
+- Production deployment, live provider behavior, legal approval and operational ownership/rollback have not been independently verified. This pull request is not a public-launch approval.
