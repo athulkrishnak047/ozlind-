@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
@@ -11,6 +12,7 @@ const HISTORY_KEY = "ozlind:conversations:v1";
 type Preferences = { reducedMotion: boolean; compactMode: boolean };
 const defaults: Preferences = { reducedMotion: false, compactMode: false };
 export function SettingsPanel() {
+  const router = useRouter();
   const [preferences, setPreferences] = useState<Preferences>(defaults);
   const [displayName, setDisplayName] = useState("Ozlind user");
   const [saved, setSaved] = useState(false);
@@ -115,7 +117,7 @@ export function SettingsPanel() {
     try {
       const { error } = await createClient().auth.signOut();
       if (error) throw error;
-      window.location.assign("/workspace");
+      router.replace("/workspace");
     } catch {
       setAccountMessage("You could not be signed out. Please try again.");
       setAccountBusy(false);
@@ -148,7 +150,7 @@ export function SettingsPanel() {
     <aside className="settings-rail">
       <Link href="/workspace" className="settings-brand"><OzlindMark /><span>ozlind<span>.</span></span></Link>
       <p className="settings-rail-label">WORKSPACE</p><Link href="/workspace" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> Assistant</Link>
-      <p className="settings-rail-label">PREFERENCES</p>
+      <Link href="/projects" className="settings-rail-link"><OzlindIcon name="oz-projects" size={17} /> Projects</Link><Link href="/artifacts" className="settings-rail-link"><OzlindIcon name="oz-code" size={17} /> Artifacts</Link><Link href="/memory" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> Memory</Link><p className="settings-rail-label">PREFERENCES</p>
       <a href="#appearance" className="settings-rail-link active"><OzlindIcon name="oz-sun" size={17} /> Appearance</a>
       <a href="#account" className="settings-rail-link"><OzlindIcon name="oz-user" size={17} /> Account</a>
       <a href="#privacy" className="settings-rail-link"><OzlindIcon name="oz-shield" size={17} /> Privacy & data</a>

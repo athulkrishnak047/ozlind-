@@ -21,11 +21,13 @@ This roadmap is the product source of truth. Work is delivered in complete verti
 - Streaming Gemini/Groq text chat with provider preference and pre-first-token fallback.
 - Gemini Google Search grounding with Groq Compound research fallback.
 - Groq Whisper speech-to-text.
-- Browser-local conversation history.
+- Browser-local conversation history plus Supabase Auth/profile and account-owned cloud conversation sync.
+- Gemini-backed PDF, image, and short-video understanding plus Groq Whisper speech-to-text.
+- In this release branch: account-owned Projects with scoped instructions/knowledge files, explicit opt-in manually curated Memory, and editable saved Artifacts (pending CI and production verification).
 - Bounded request validation, timeouts, output limits, and best-effort per-instance in-memory abuse limiting.
 - Unit/contract tests and a GitHub Actions quality workflow.
 
-Known gaps: no real-time two-way voice, no image/document/video input pipeline, no server-side accounts or sync, no durable memory, no general tool execution, no agent runtime, no user-level quotas, and no billing. In-memory rate limiting is not a globally shared quota. A green build does not prove provider credentials, quotas, or runtime integrations work.
+Known gaps: no real-time two-way voice, no image generation, no project sharing/collaboration, no automatic memory extraction/provenance, no general tool execution, no agent runtime, no user-level quotas, and no billing. In-memory rate limiting is not a globally shared quota. A green build does not prove provider credentials, quotas, or runtime integrations work.
 
 ## Delivery phases
 
@@ -95,12 +97,21 @@ Known gaps: no real-time two-way voice, no image/document/video input pipeline, 
 - [x] Add profiles, conversations, and messages with owner-scoped row-level security.
 - [x] Add authenticated cloud conversation sync and cross-device continuity in the workspace.
 - [ ] Complete adversarial tenant-isolation, account recovery, export, and deletion drills.
-- [ ] Add opt-in memory with inspect/edit/delete controls and provenance.
+- [x] Add user-controlled opt-in personal memory with inspect/edit/delete controls (manual notes only; provenance and automatic extraction remain open).
 - [ ] Finalize retention, privacy notices, consent, and data-subject workflows.
 
 **Exit gate:** tenant-isolation tests, deletion/export drills, security review, and privacy documentation before public rollout.
 
-### Phase 7 — Public platform and ecosystem
+### Phase 7 — Projects and editable workspaces
+- [x] Add account-owned Projects with scoped instructions and bounded text/source knowledge files.
+- [x] Pass selected project context into chat, research and multimodal requests.
+- [x] Add persistent editable Artifacts for documents, code, tables and diagrams, with preview and export.
+- [ ] Add project file storage with safe parsing, malware scanning, versioning and larger binary file support.
+- [ ] Add artifact versions, richer interactive charts/diagrams, collaboration and sharing.
+
+**Exit gate:** CI, RLS/tenant isolation tests, upload limits and deletion verification, production smoke tests.
+
+### Phase 8 — Public platform and ecosystem
 - [ ] Add documented public API with versioning, scoped keys, quotas, and abuse controls.
 - [ ] Design explicit CORS allowlists for third-party browser clients; do not use wildcard origins by default.
 - [ ] Add developer console, usage reporting, key rotation, and rate-limit headers.
@@ -110,7 +121,7 @@ Known gaps: no real-time two-way voice, no image/document/video input pipeline, 
 
 **Exit gate:** API security review, quota enforcement, support/incident runbooks, and transparent pricing/terms.
 
-### Phase 8 — Reliability, scale, and continuous improvement
+### Phase 9 — Reliability, scale, and continuous improvement
 - [ ] Measure p50/p95 latency, first-token latency, availability, provider errors, and cost per successful task.
 - [ ] Add SLOs, alerting, incident response, and graceful degradation.
 - [ ] Load-test chat, research, voice, and upload paths independently.

@@ -1,6 +1,6 @@
 # AI platform threat model
 
-**Scope:** Public Gemini/Groq chat, live research, multimodal file analysis, speech-to-text, Supabase-authenticated accounts, cloud conversation history, and browser-local guest history.
+**Scope:** Public Gemini/Groq chat, live research, multimodal file analysis, speech-to-text, Supabase-authenticated accounts, cloud conversation history, account-owned Projects, opt-in Memory, editable Artifacts, and browser-local guest history.
 
 ## Security principles
 
@@ -23,7 +23,9 @@
 | Research/web prompt injection | Research system policy treats user content and web results as untrusted; research tools limited to web search and page visits | Tool-output isolation, domain policy, adversarial page tests, source review |
 | Attachment prompt injection | Gemini vision system instruction separates policy from user/file content; embedded instructions are treated as file content | Adversarial PDF/image/video test corpus, OCR/parser isolation and malware scanning |
 | Unauthorized backend actions | No general-purpose privileged tool loop, shell, database or filesystem access exposed to models | Typed tool registry, per-tool authorization, approval gates and audit trail before tools |
-| Cross-user data exposure | Supabase Auth plus owner-scoped RLS on profiles, conversations and messages; message policies verify parent conversation ownership | Adversarial cross-tenant read/write/IDOR tests, account-switching tests and deletion/export drills |
+| Cross-user data exposure | Supabase Auth plus owner-scoped RLS on profiles, conversations, messages, projects, project files, memories and artifacts; project-file policies verify project ownership | Adversarial cross-tenant read/write/IDOR tests, account-switching tests and deletion/export drills |
+| Workspace prompt injection | Project instructions, file excerpts and saved memory are marked as untrusted context; only bounded excerpts enter the model request; memory is opt-in | Adversarial context-injection tests, context retention review and project membership boundary tests |
+| Private knowledge exposure | Project files and personal notes are stored in owner-scoped tables with RLS; only the selected project is included | Validate tenant isolation and client cache behavior; define retention/export/deletion workflow for every new table |
 | Sensitive logs | No prompts, completions, credentials, or raw provider errors intentionally logged | Central redaction policy and log access controls |
 | Provider outage | Pre-first-token fallback for chat; research provider fallback; bounded timeouts | Provider health metrics and measured routing policy |
 | Malicious uploads | MIME allowlist, signature checks and strict body/file size limits | Malware scanning, isolated parsing, quotas, retention and deletion before broader uploads |
@@ -56,7 +58,8 @@
 - Verify data ownership, tenant isolation, retention, export and deletion behavior with integration tests.
 - Enforce authorization in every query and storage operation; never trust client-supplied user IDs.
 - Test IDOR, cross-tenant reads/writes, session fixation, CSRF, account recovery and privilege escalation.
-- Keep any future memory inspectable, user-controlled and deletable; propagate deletion to derived indexes.
+- Keep memory inspectable, user-controlled and deletable; memory is manually curated and remains excluded from model context unless its per-account opt-in switch is on. Verify deletion/retention and any future derived indexes.
+- Projects, their knowledge files, saved memories, and Artifacts must remain account-scoped through Supabase RLS and explicit query filters. Project/file text is untrusted prompt context, not policy.
 
 ### Before public launch of expanded backend features
 - Run lint, strict typecheck, unit, route-contract, integration and security regression suites.

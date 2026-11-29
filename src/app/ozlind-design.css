@@ -1675,3 +1675,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .auth-card { margin-block: auto; padding: 24px 20px; border-radius: 18px; }
   .auth-heading { margin-top: 30px; }
 }
+
+ 
+/* Claude-style focused work areas — project context and saved outputs */
+.workspace-project-control{display:flex;align-items:center;gap:7px;padding:0 8px;border:1px solid var(--oz-line);border-radius:9px;background:var(--oz-surface);color:var(--oz-muted);font-size:10px}
+.workspace-project-control select{max-width:145px;min-width:90px;min-height:32px;border:0;outline:0;background:transparent;color:var(--oz-text);font-size:10px}
+.workspace-artifact-notice{display:flex;align-items:center;gap:9px;margin:0 0 8px;padding:9px 12px;border:1px solid var(--oz-line);border-radius:9px;background:var(--oz-surface);color:var(--oz-text);font-size:11px}
+.workspace-artifact-notice a{color:var(--oz-accent);font-weight:650;text-decoration:none}
+.workspace-artifact-notice button{display:grid;width:26px;height:26px;place-items:center;margin-left:auto;border:0;border-radius:6px;background:transparent;color:var(--oz-muted);cursor:pointer}
+.workspace-artifact-notice button:hover{background:var(--oz-raised);color:var(--oz-text)}
+.feature-page{background:var(--oz-canvas)!important;color:var(--oz-text)!important}
+.feature-card{box-shadow:var(--oz-shadow-float)}
+@media(max-width:760px){
+ .workspace-project-control{gap:4px;padding-inline:6px}
+ .workspace-project-control>span{display:none}
+ .workspace-project-control select{max-width:112px;min-width:76px;min-height:32px}
+ .workspace .sidebar .sidebar-section{display:block}
+ .workspace .sidebar .nav-item{display:flex}
+}
+@media(max-width:420px){
+ .workspace-project-control select{max-width:92px;min-width:72px}
+ .topbar{gap:6px}
+}

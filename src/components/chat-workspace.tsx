@@ -7,13 +7,16 @@ import { CommandPalette } from "./command-palette";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
 import { createClient } from "@/lib/supabase/client";
+import { buildWorkspaceContext } from "@/lib/workspace-context";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 type Role = "user" | "assistant";
 type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; feedback?: "up" | "down"; sources?: { title: string; url: string }[] };
 type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
-type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string };
+type WorkspaceProject = { id: string; name: string; description: string; instructions: string; project_files: Array<{ id: string; name: string; mime_type: string; content: string }> };
+type SavedMemory = { id: string; category: string; content: string };
 const HISTORY_KEY = "ozlind:conversations:v1";
 const MAX_SAVED_CONVERSATIONS = 100;
 const MAX_SAVED_MESSAGES = 200;
@@ -26,6 +29,7 @@ function isConversation(value: unknown): value is Conversation {
   return typeof item.id === "string" &&
     typeof item.title === "string" &&
     typeof item.updatedAt === "number" &&
+    (item.projectId === undefined || typeof item.projectId === "string") &&
     Array.isArray(item.messages) &&
     item.messages.every((message) => {
       if (!message || typeof message !== "object") return false;
@@ -133,8 +137,25 @@ export function ChatWorkspace() {
   const [accountName, setAccountName] = useState("Ozlind user");
   const [accountUserId, setAccountUserId] = useState<string | null>(null);
   const [cloudSyncReady, setCloudSyncReady] = useState(false);
+  const [projects, setProjects] = useState<WorkspaceProject[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState("");
+  const [savedMemories, setSavedMemories] = useState<SavedMemory[]>([]);
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
+  const [savedArtifactIds, setSavedArtifactIds] = useState<string[]>([]);
+  const [artifactNotice, setArtifactNotice] = useState("");
   const cloudSyncQueue = useRef<Promise<void>>(Promise.resolve());
   const isBusy = status !== "idle";
+  const activeProject = projects.find((project) => project.id === activeProjectId);
+  const workspaceContext = useMemo(() => buildWorkspaceContext(
+    activeProject ? {
+      name: activeProject.name,
+      description: activeProject.description,
+      instructions: activeProject.instructions,
+      files: (activeProject.project_files || []).map((file) => ({ name: file.name, content: file.content }))
+    } : null,
+    savedMemories,
+    memoryEnabled
+  ), [activeProject, savedMemories, memoryEnabled]);
 
   useEffect(() => {
     const syncProfile = (event?: Event) => {
@@ -206,7 +227,7 @@ export function ChatWorkspace() {
             }
 
             const { data, error } = await supabase.from("conversations")
-              .select("id,title,updated_at,messages(id,role,content,metadata,created_at)")
+              .select("id,title,updated_at,metadata,messages(id,role,content,metadata,created_at)")
               .eq("user_id", authUser.id)
               .order("updated_at", { ascending: false })
               .limit(MAX_SAVED_CONVERSATIONS);
@@ -214,12 +235,13 @@ export function ChatWorkspace() {
 
             const rows = Array.isArray(data) ? data : [];
             recent = rows.map((row: {
-              id: string; title: string; updated_at: string;
+              id: string; title: string; updated_at: string; metadata?: unknown;
               messages?: Array<{ id: string; role: string; content: string; metadata?: unknown; created_at?: string }>;
             }) => ({
               id: row.id,
               title: typeof row.title === "string" ? row.title : "New chat",
               updatedAt: Date.parse(row.updated_at) || timestampNow(),
+              ...(row.metadata && typeof row.metadata === "object" && typeof (row.metadata as Record<string, unknown>).projectId === "string" ? { projectId: (row.metadata as Record<string, string>).projectId } : {}),
               messages: (Array.isArray(row.messages) ? row.messages : [])
                 .filter((message) => (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
                 .sort((a, b) => (Date.parse(a.created_at || "") || 0) - (Date.parse(b.created_at || "") || 0))
@@ -277,6 +299,7 @@ export function ChatWorkspace() {
         }
         setConversations(recent);
         setActiveConversationId(recent[0].id);
+        setActiveProjectId(recent[0].projectId || "");
         setHistoryLoaded(true);
       })();
     });
@@ -285,6 +308,73 @@ export function ChatWorkspace() {
       window.cancelAnimationFrame(frame);
     };
   }, []);
+
+  useEffect(() => {
+    if (!accountUserId || !cloudSyncReady) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const client = createClient();
+        const [{ data: projectRows, error: projectError }, { data: profile, error: profileError }] = await Promise.all([
+          client.from("projects").select("id,name,description,instructions,project_files(id,name,mime_type,content)").eq("user_id", accountUserId).order("updated_at", { ascending: false }),
+          client.from("profiles").select("memory_enabled").eq("id", accountUserId).maybeSingle()
+        ]);
+        if (projectError) throw projectError;
+        if (profileError) throw profileError;
+        const enabled = profile?.memory_enabled === true;
+        let memoryRows: SavedMemory[] = [];
+        if (enabled) {
+          const { data, error: memoryError } = await client.from("user_memories")
+            .select("id,category,content").eq("user_id", accountUserId)
+            .order("updated_at", { ascending: false }).limit(8);
+          if (memoryError) throw memoryError;
+          memoryRows = (data || []) as SavedMemory[];
+        }
+        if (cancelled) return;
+        const rows = (projectRows || []) as unknown as WorkspaceProject[];
+        setProjects(rows);
+        setSavedMemories((memoryRows || []) as SavedMemory[]);
+        setMemoryEnabled(enabled);
+        const requested = new URLSearchParams(window.location.search).get("project") || "";
+        const preferred = rows.some((project) => project.id === requested) ? requested
+          : rows.some((project) => project.id === activeProjectId) ? activeProjectId : "";
+        setActiveProjectId(preferred);
+        if (requested && preferred === requested) {
+          const projectConversation: Conversation = {
+            id: newId(),
+            title: "New chat",
+            updatedAt: timestampNow(),
+            messages: [],
+            projectId: requested
+          };
+          setConversations((current) => [projectConversation, ...current].slice(0, MAX_SAVED_CONVERSATIONS));
+          setActiveConversationId(projectConversation.id);
+          setDraft("");
+          setAttachment(null);
+          setErrorMessage("");
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      } catch (error) {
+        console.warn("Ozlind project context could not be loaded.", error);
+        if (!cancelled) setErrorMessage("Project and memory context could not be loaded. Your regular chats are still available.");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [accountUserId, cloudSyncReady]);
+
+  function chooseProject(projectId: string) {
+    setActiveProjectId(projectId);
+    if (!activeConversationId) return;
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === activeConversationId
+        ? {
+            ...conversation,
+            ...(projectId ? { projectId } : { projectId: undefined }),
+            updatedAt: timestampNow()
+          }
+        : conversation
+    ));
+  }
 
   useEffect(() => {
     if (!historyLoaded) return;
@@ -309,6 +399,7 @@ export function ChatWorkspace() {
             id: conversation.id,
             user_id: accountUserId,
             title: conversation.title.slice(0, 200) || "New chat",
+            metadata: conversation.projectId ? { projectId: conversation.projectId } : {},
             updated_at: new Date(conversation.updatedAt).toISOString()
           }, { onConflict: "id" });
           if (conversationError) throw conversationError;
@@ -402,6 +493,7 @@ export function ChatWorkspace() {
     const conversation: Conversation = { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
     setConversations((current) => [conversation, ...current].slice(0, MAX_SAVED_CONVERSATIONS));
     setActiveConversationId(conversation.id);
+    setActiveProjectId("");
     setSidebarOpen(false);
     setDraft("");
     setAttachment(null);
@@ -431,6 +523,7 @@ export function ChatWorkspace() {
       abortRef.current = null;
       setStatus("idle");
       setActiveConversationId(nextActive.id);
+      setActiveProjectId(nextActive.projectId || "");
       setDraft("");
       setAttachment(null);
       setErrorMessage("");
@@ -444,6 +537,7 @@ export function ChatWorkspace() {
     abortRef.current?.abort();
     abortRef.current = null;
     setActiveConversationId(conversationId);
+    setActiveProjectId(conversations.find((item) => item.id === conversationId)?.projectId || "");
     setSidebarOpen(false);
     setDraft("");
     setAttachment(null);
@@ -528,6 +622,30 @@ export function ChatWorkspace() {
         setErrorMessage("Allow microphone access in your browser to use voice input.");
         setIsRecording(false);
       }
+    }
+  }
+
+  async function saveAsArtifact(message: ChatMessage) {
+    if (!accountUserId || !cloudSyncReady) {
+      setErrorMessage("Sign in to save responses as editable Artifacts.");
+      return;
+    }
+    if (savedArtifactIds.includes(message.id)) return;
+    try {
+      const firstLine = message.content.split("\n").map((line) => line.trim()).find(Boolean) || "Ozlind artifact";
+      const title = firstLine.replace(/^#{1,6}\s*/, "").slice(0, 180) || "Ozlind artifact";
+      const kind = /\`\`\`/.test(message.content) ? "code" : "document";
+      const { error } = await createClient().from("artifacts").insert({
+        user_id: accountUserId,
+        title,
+        kind,
+        content: message.content.slice(0, 100_000)
+      });
+      if (error) throw error;
+      setSavedArtifactIds((current) => [...current, message.id]);
+      setArtifactNotice("Saved to Artifacts.");
+    } catch {
+      setErrorMessage("This response could not be saved as an Artifact. Please try again.");
     }
   }
 
@@ -745,6 +863,7 @@ export function ChatWorkspace() {
         const form = new FormData();
         form.append("file", selectedAttachment, selectedAttachment.name);
         form.append("messages", JSON.stringify(requestMessages));
+        form.append("workspaceContext", workspaceContext);
         const response = await fetch("/api/vision", {
           method: "POST",
           body: form,
@@ -792,7 +911,7 @@ export function ChatWorkspace() {
         const response = await fetch("/api/research", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ provider, messages: requestMessages }),
+          body: JSON.stringify({ provider, messages: requestMessages, workspaceContext }),
           cache: "no-store",
           signal: researchController.signal
         });
@@ -869,7 +988,7 @@ export function ChatWorkspace() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ provider, messages: requestMessages }),
+        body: JSON.stringify({ provider, messages: requestMessages, workspaceContext }),
         signal: controller.signal,
         cache: "no-store"
       });
@@ -941,6 +1060,9 @@ export function ChatWorkspace() {
         <div className="sidebar-section">
           <p className="sidebar-label">WORKSPACE</p>
           <Link href="/workspace" className="nav-item active"><OzlindIcon name="oz-sparkles" size={18} /> Assistant</Link>
+          <Link href="/projects" className="nav-item"><OzlindIcon name="oz-projects" size={18} /> Projects</Link>
+          <Link href="/artifacts" className="nav-item"><OzlindIcon name="oz-code" size={18} /> Artifacts</Link>
+          <Link href="/memory" className="nav-item"><OzlindIcon name="oz-sparkles" size={18} /> Memory</Link>
           <Link href="/settings" className="nav-item settings-nav-item"><OzlindIcon name="oz-settings" size={18} /> Settings</Link>
         </div>
 
@@ -983,6 +1105,7 @@ export function ChatWorkspace() {
             <span>ozlind<span className="mobile-brand-period">.</span></span>
           </Link>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>Assistant</strong></div>
+          <label className="workspace-project-control"><span>Project</span><select aria-label="Project context" value={activeProjectId} onChange={(event) => chooseProject(event.target.value)}><option value="">No project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
           <div className="topbar-actions">
             <button className="mobile-compose-trigger" type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat">
               <OzlindIcon name="oz-new-chat" size={20} />
@@ -1064,6 +1187,7 @@ export function ChatWorkspace() {
                         <button type="button" onClick={() => rateMessage(message, "up")} aria-label="Good response" title="Good response" aria-pressed={message.feedback === "up"}><OzlindIcon name="oz-like" size={15} /></button>
                         <button type="button" onClick={() => rateMessage(message, "down")} aria-label="Bad response" title="Bad response" aria-pressed={message.feedback === "down"}><OzlindIcon name="oz-dislike" size={15} /></button>
                         <button type="button" onClick={() => void shareMessage(message)} aria-label="Share response" title="Share response"><OzlindIcon name="oz-share" size={15} />Share</button>
+                        <button type="button" onClick={() => void saveAsArtifact(message)} aria-label="Save as editable Artifact" title="Save as editable Artifact" aria-pressed={savedArtifactIds.includes(message.id)}><OzlindIcon name={savedArtifactIds.includes(message.id) ? "oz-check" : "oz-code"} size={15} />{savedArtifactIds.includes(message.id) ? "Saved" : "Save as Artifact"}</button>
                         <button type="button" onClick={() => deleteMessage(message)} aria-label="Delete message" title="Delete message"><OzlindIcon name="oz-trash" size={15} /></button>
                       </div>
                     )}
@@ -1082,6 +1206,7 @@ export function ChatWorkspace() {
         </div>
 
         <div className="composer-area">
+          {artifactNotice && <div className="workspace-artifact-notice" role="status">{artifactNotice} <Link href="/artifacts">Open Artifacts</Link><button type="button" onClick={() => setArtifactNotice("")} aria-label="Dismiss"><OzlindIcon name="oz-close" size={14} /></button></div>}
           {errorMessage && <div className="error-banner" role="alert"><span>!</span><span className="error-message-text">{errorMessage}</span>{!isBusy && messages.some((message) => message.role === "user" && !message.content.includes("[Attached file:")) && <button className="error-retry-button" type="button" onClick={retryLastResponse}>Retry</button>}<button type="button" onClick={() => setErrorMessage("")} className="error-dismiss-button" aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
           <form className="composer" onSubmit={sendMessage} ref={composerRef}>
             <input

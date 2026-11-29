@@ -99,6 +99,7 @@ export async function POST(request: Request): Promise<Response> {
           for await (const engineEvent of runOzlindEngine({
             messages,
             preferredProvider: parsed.preferredProvider,
+            workspaceContext: parsed.workspaceContext,
             signal
           })) {
             if (signal.aborted) break;

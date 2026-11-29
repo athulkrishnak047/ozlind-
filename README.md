@@ -15,14 +15,16 @@ Implemented in the current application:
 - Guest conversation history stored locally in the browser.
 - Supabase email/password signup, sign-in, account recovery, profile storage, and per-user cloud conversation sync for authenticated users.
 - Supabase row-level security for profile, conversation, and message ownership.
+- (In this release branch) account-owned Projects with scoped instructions and text/source knowledge files.
+- (In this release branch) explicitly opt-in personal memory with inspect/edit/delete controls; no automatic memory extraction.
+- (In this release branch) saved editable Artifacts for documents, code, tables, and diagrams.
 - Lint, strict TypeScript, Vitest, and production-build checks in GitHub Actions.
 
 Not yet implemented or not yet release-verified:
-- Opt-in persistent memory with inspect/edit/delete and provenance.
-- Projects with scoped instructions, files, and project memory.
-- Editable artifacts for documents, code, tables, charts, and diagrams.
-- Image generation, real-time bidirectional voice, and voice interruption.
-- General tool registry, approval flows, sandboxed code execution, and durable agents.
+- Automatic memory extraction/provenance, project sharing/collaboration, and large binary project knowledge storage.
+- Image generation and editing.
+- Real-time bidirectional voice, playback, interruption, and reconnect.
+- General tool registry, permission grants, approval flows, sandboxed code execution, and durable agents.
 - Plugin/integration marketplace, developer API, billing, teams, and enterprise controls.
 - Globally shared quotas, complete observability/SLOs, and full device/browser accessibility verification.
 
@@ -82,9 +84,9 @@ The public landing page is in `src/components/landing-page.tsx`; the chat worksp
 
 Ozlind is developed as one product: the interface, AI runtime, security boundaries, accessibility, performance, operations and user disclosures must evolve together. Preserve the existing workspace and brand while improving the product through tested, reviewable changes.
 
-The current priority is public-beta hardening. The public app is still an anonymous early foundation: it does not provide accounts, synced history, durable memory, global quotas, billing or general-purpose agent execution. Do not describe roadmap items as released capabilities.
+The current priority is public-beta hardening. Accounts and synced chat history are implemented; this branch adds the first private Projects, manually curated opt-in Memory, and editable Artifacts vertical slice. Global quotas, billing, fully capable tool/agent execution, and several advanced Claude-class workflows remain unimplemented. Do not describe in-branch code as production-available before it is merged and deployed.
 
-Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin before production launch so metadata, robots.txt and sitemap.xml use the correct domain. The workspace and settings are intentionally excluded from search indexing.
+Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin before production launch so metadata, robots.txt and sitemap.xml use the correct domain. The workspace, settings, login, Projects, Memory, and Artifacts are intentionally excluded from search indexing.
 
 Start with the [UI/UX documentation index](docs/product/ui-ux-index.md).
 
@@ -131,7 +133,7 @@ Provider keys and model IDs remain server-side. See [AI orchestration](docs/ai/o
 - Provider secrets remain server-side. Do not expose them in client bundles or logs.
 - External websites calling Ozlind APIs cross-origin require an explicit CORS policy; public browser access alone does not imply unrestricted cross-origin API access.
 
-Identity, cloud persistence, durable memory, retrieval, in-chat tool execution, agents, real-time voice, and billing require dedicated privacy, tenancy, safety, cost, and lifecycle designs before release. Basic PDF, image, and short-video analysis is already available through `/api/vision`.
+Automatic memory extraction, project sharing/collaboration, large binary knowledge storage, image generation, in-chat tool execution, sandboxed code, durable agents, real-time two-way voice, public API keys, and billing require dedicated privacy, tenancy, safety, cost, and lifecycle designs before release. Manually curated memory is opt-in; project and artifact data is account-scoped. Basic PDF, image, and short-video analysis is already available through `/api/vision`.
 
 ## Product and UI/UX documents
 

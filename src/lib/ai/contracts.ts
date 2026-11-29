@@ -8,7 +8,7 @@ export type ChatMessage = { role: ChatRole; content: string };
 export type PreferredProvider = "auto" | "gemini" | "groq";
 
 export type ParsedChatRequest =
-  | { ok: true; messages: ChatMessage[]; preferredProvider: PreferredProvider }
+  | { ok: true; messages: ChatMessage[]; preferredProvider: PreferredProvider; workspaceContext: string }
   | { ok: false; code: "INVALID_JSON" | "INVALID_MESSAGES" | "PAYLOAD_TOO_LARGE"; message: string };
 
 export function parseChatRequest(raw: string): ParsedChatRequest {
@@ -28,6 +28,11 @@ export function parseChatRequest(raw: string): ParsedChatRequest {
   }
 
   const body = value as Record<string, unknown>;
+  const workspaceContext = body.workspaceContext ?? "";
+  if (typeof workspaceContext !== "string" || workspaceContext.length > 10_000) {
+    return { ok: false, code: "INVALID_MESSAGES", message: "Workspace context is invalid or too large." };
+  }
+
   const provider = body.provider ?? "auto";
   if (provider !== "auto" && provider !== "gemini" && provider !== "groq") {
     return { ok: false, code: "INVALID_MESSAGES", message: "The selected provider is not supported." };
@@ -65,7 +70,7 @@ export function parseChatRequest(raw: string): ParsedChatRequest {
     return { ok: false, code: "INVALID_MESSAGES", message: "The final message must be from the user." };
   }
 
-  return { ok: true, messages, preferredProvider: provider };
+  return { ok: true, messages, preferredProvider: provider, workspaceContext };
 }
 
 export class PayloadTooLargeError extends Error {
