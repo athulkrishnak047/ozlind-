@@ -6,6 +6,7 @@
 ## Components
 
 - Vercel AI SDK provides the provider-neutral streaming interface.
+- `src/lib/ai/engine.ts` owns the system policy, per-provider timeout, output budget, lifecycle events and pre-first-token fallback. Route handlers own HTTP validation and SSE transport.
 - Google Generative AI adapter uses `@ai-sdk/google`.
 - Groq adapter uses `@ai-sdk/groq`.
 - Provider selection and model IDs are server-side configuration; clients cannot submit arbitrary model names.
@@ -49,6 +50,8 @@ Body:
 - Serverless instances do not share memory; this is best-effort abuse protection, not a global or account-level quota. A distributed limiter can be added later if traffic requires it.
 - Request bodies and output are bounded. No external tools are exposed to the standard chat model in this phase. Live research and Gemini file analysis are separate, explicitly selected routes.
 - Each provider attempt has a 25-second timeout; the route has a 60-second maximum duration.
+- Provider SDK retries are disabled inside an attempt so the engine can apply its explicit fallback policy and keep the total work bounded.
+- Client disconnects abort the active provider request. After the first text chunk, an interrupted response is reported instead of silently restarting on another provider.
 - Provider fallback only occurs before the first emitted text. After streaming starts, the client receives a clear interruption event rather than duplicated output.
 - No prompt, completion, key, or raw upstream error is intentionally written to logs.
 

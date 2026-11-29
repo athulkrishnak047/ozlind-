@@ -38,4 +38,14 @@ describe("provider routing", () => {
 
     expect(getProviderCandidates("gemini").map(({ id }) => id)).toEqual(["groq"]);
   });
+
+  it("ignores whitespace-only credentials and model overrides", () => {
+    process.env.GEMINI_API_KEY = "   ";
+    process.env.GROQ_API_KEY = "groq-test-key";
+    process.env.GROQ_MODEL = "   ";
+
+    expect(getProviderCandidates("auto").map(({ id, modelId }) => ({ id, modelId }))).toEqual([
+      { id: "groq", modelId: "openai/gpt-oss-120b" }
+    ]);
+  });
 });

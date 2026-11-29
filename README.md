@@ -64,9 +64,13 @@ Or run all checks in sequence with `npm run verify`.
 
 The public landing page is in `src/components/landing-page.tsx`; the chat workspace is served at `/workspace`. The workspace supports streamed Gemini/Groq responses, provider preference, stop generation, copy, prompt starters, live research, voice-to-text, and browser-local conversation history. Local history is not synced across devices.
 
-## UI/UX-first development
+## Product and release quality
 
-The current development priority is the Ozlind experience: visual consistency, responsive navigation, chat composer, message readability, settings, accessibility and low-data performance. Backend expansion is intentionally paused unless a UI requirement cannot be met without it.
+Ozlind is developed as one product: the interface, AI runtime, security boundaries, accessibility, performance, operations and user disclosures must evolve together. Preserve the existing workspace and brand while improving the product through tested, reviewable changes.
+
+The current priority is public-beta hardening. The public app is still an anonymous early foundation: it does not provide accounts, synced history, durable memory, global quotas, billing or general-purpose agent execution. Do not describe roadmap items as released capabilities.
+
+Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin before production launch so metadata, robots.txt and sitemap.xml use the correct domain. The workspace and settings are intentionally excluded from search indexing.
 
 Start with the [UI/UX documentation index](docs/product/ui-ux-index.md).
 
@@ -97,13 +101,17 @@ Legal files are working drafts, not approved policies or legal advice. Replace p
 - `POST /api/research`: grounded web research with provider fallback and normalized citations.
 - `POST /api/transcribe`: bounded audio upload and speech-to-text.
 - `POST /api/vision`: bounded PDF, image, and short-video analysis through Gemini.
+- `GET /api/health`: lightweight liveness response.
+- `GET /api/ready`: configuration readiness check; it does not make billable provider calls.
 
 Provider keys and model IDs remain server-side. See [AI orchestration](docs/ai/orchestration.md) for contracts, limits, fallback behavior, and deployment configuration. See the [AI transparency standard](docs/ai/AI-TRANSPARENCY.md) for product disclosure requirements.
 
 ## Security and scaling posture
 
 - The current endpoints are anonymous and public; no visitor-supplied owner token is required.
-- A bounded in-memory sliding window provides best-effort per-instance abuse protection. Vercel serverless instances do not share memory, so this is not a global quota or a guarantee against distributed abuse.
+- A bounded in-memory sliding window provides best-effort per-instance abuse protection using Vercel's normalized client-IP header. Vercel serverless instances do not share memory, so this is not a global quota or a guarantee against distributed abuse.
+- Chat and research require JSON content types; successful JSON AI responses include a request ID in the body and response header. Chat SSE includes the same request ID in each lifecycle event.
+- Speech transcription is bounded by upload size and an explicit cancellation/timeout budget.
 - Request bodies, audio size, provider timeouts, and output tokens are bounded.
 - No Redis, Upstash, database, account system, or cloud conversation store is currently required.
 - Provider secrets remain server-side. Do not expose them in client bundles or logs.

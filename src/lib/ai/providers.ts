@@ -16,15 +16,19 @@ export function getProviderCandidates(preferred: "auto" | ProviderId): ProviderC
     : [preferred, preferred === "gemini" ? "groq" : "gemini"];
 
   for (const id of order) {
-    if (id === "gemini" && process.env.GEMINI_API_KEY) {
-      const modelId = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-      const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
+    if (id === "gemini") {
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      if (!apiKey) continue;
+      const modelId = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+      const google = createGoogleGenerativeAI({ apiKey });
       candidates.push({ id, modelId, model: google(modelId) });
     }
 
-    if (id === "groq" && process.env.GROQ_API_KEY) {
-      const modelId = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
-      const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
+    if (id === "groq") {
+      const apiKey = process.env.GROQ_API_KEY?.trim();
+      if (!apiKey) continue;
+      const modelId = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
+      const groq = createGroq({ apiKey });
       candidates.push({ id, modelId, model: groq(modelId) });
     }
   }

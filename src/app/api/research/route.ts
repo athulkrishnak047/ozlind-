@@ -1,6 +1,6 @@
-import { consumeAiRateLimit } from "@/lib/ai/access";
+import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
 import { MAX_CHAT_BODY_BYTES, parseChatRequest, PayloadTooLargeError, readBoundedRequestBody } from "@/lib/ai/contracts";
-import { jsonFailure } from "@/lib/http";
+import { hasJsonContentType, jsonFailure, jsonPayload } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,11 +9,6 @@ export const maxDuration = 60;
 type Source = { title: string; url: string };
 type ResearchResult = { text: string; provider: "gemini" | "groq"; model: string; sources: Source[] };
 type ExecutedTool = { output?: unknown };
-
-function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  return request.headers.get("x-real-ip") || forwarded || "unknown";
-}
 
 function normalizeSources(value: unknown): Source[] {
   if (!Array.isArray(value)) return [];
@@ -58,10 +53,10 @@ async function researchWithGemini(
   messages: { role: "user" | "assistant"; content: string }[],
   signal: AbortSignal
 ): Promise<ResearchResult | null> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return null;
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -126,7 +121,7 @@ async function researchWithGroq(
   messages: { role: "user" | "assistant"; content: string }[],
   signal: AbortSignal
 ): Promise<ResearchResult | null> {
-  const key = process.env.GROQ_API_KEY;
+  const key = process.env.GROQ_API_KEY?.trim();
   if (!key) return null;
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -175,13 +170,17 @@ async function researchWithGroq(
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!await consumeAiRateLimit(clientKey(request))) {
+  if (!await consumeAiRateLimit(getRequestClientKey(request))) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
     return response;
   }
 
-  if (!process.env.GEMINI_API_KEY && !process.env.GROQ_API_KEY) {
+  if (!hasJsonContentType(request)) {
+    return jsonFailure("INVALID_CONTENT_TYPE", "Send the request as application/json.", 415);
+  }
+
+  if (!process.env.GEMINI_API_KEY?.trim() && !process.env.GROQ_API_KEY?.trim()) {
     return jsonFailure("WEB_SEARCH_UNAVAILABLE", "Live web search is not configured yet.", 503);
   }
 
@@ -205,7 +204,8 @@ export async function POST(request: Request): Promise<Response> {
     return jsonFailure(parsed.code, parsed.message, parsed.code === "PAYLOAD_TOO_LARGE" ? 413 : 400);
   }
 
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45_000)]);
+  const timeoutSignal = AbortSignal.timeout(45_000);
+  const signal = AbortSignal.any([request.signal, timeoutSignal]);
   const order = parsed.preferredProvider === "groq"
     ? ["groq", "gemini"] as const
     : ["gemini", "groq"] as const;
@@ -217,17 +217,15 @@ export async function POST(request: Request): Promise<Response> {
         ? await researchWithGemini(parsed.messages, signal)
         : await researchWithGroq(parsed.messages, signal);
       if (result) {
-        return Response.json(result, {
-          headers: {
-            "Cache-Control": "no-store, max-age=0",
-            "X-Content-Type-Options": "nosniff"
-          }
-        });
+        return jsonPayload(result);
       }
     }
   } catch {
-    if (request.signal.aborted || signal.aborted) {
+    if (request.signal.aborted) {
       return jsonFailure("REQUEST_CANCELLED", "The research request was cancelled.", 499);
+    }
+    if (timeoutSignal.aborted) {
+      return jsonFailure("RESEARCH_TIMEOUT", "Live research took too long. Please try again.", 504);
     }
   }
 

@@ -1,7 +1,7 @@
-import { consumeAiRateLimit } from "@/lib/ai/access";
+import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
 import { isSupportedAttachmentSignature, SUPPORTED_ATTACHMENT_TYPES } from "@/lib/ai/attachments";
 import { parseChatRequest } from "@/lib/ai/contracts";
-import { jsonFailure } from "@/lib/http";
+import { jsonFailure, jsonPayload } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,11 +9,6 @@ export const maxDuration = 60;
 
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = MAX_ATTACHMENT_BYTES + 128 * 1024;
-
-function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  return request.headers.get("x-real-ip") || forwarded || "unknown";
-}
 
 async function readBoundedBody(request: Request): Promise<Uint8Array> {
   const reader = request.body?.getReader();
@@ -46,13 +41,14 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!await consumeAiRateLimit(clientKey(request))) {
+  if (!await consumeAiRateLimit(getRequestClientKey(request))) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
     return response;
   }
 
-  if (!process.env.GEMINI_API_KEY) {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
     return jsonFailure("VISION_NOT_CONFIGURED", "Multimodal file analysis is not configured yet.", 503);
   }
 
@@ -131,6 +127,9 @@ export async function POST(request: Request): Promise<Response> {
   ].join("\n");
   const base64 = Buffer.from(fileBytes).toString("base64");
 
+  const timeoutSignal = AbortSignal.timeout(55_000);
+  const providerSignal = AbortSignal.any([request.signal, timeoutSignal]);
+
   try {
     const endpoint = isVideo
       ? "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -163,11 +162,11 @@ export async function POST(request: Request): Promise<Response> {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": process.env.GEMINI_API_KEY
+        "x-goog-api-key": apiKey
       },
       body: JSON.stringify(requestBody),
       cache: "no-store",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(55_000)])
+      signal: providerSignal
     });
 
     if (!response.ok) {
@@ -217,13 +216,14 @@ export async function POST(request: Request): Promise<Response> {
       return jsonFailure("VISION_EMPTY_RESPONSE", "Gemini did not return an analysis for this file.", 502);
     }
 
-    return Response.json({ text: answer, provider: "gemini", model }, {
-      headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
-    });
+    return jsonPayload({ text: answer, provider: "gemini", model });
   } catch {
     if (request.signal.aborted) {
       return jsonFailure("REQUEST_CANCELLED", "The file analysis request was cancelled.", 499);
     }
-    return jsonFailure("VISION_PROVIDER_FAILED", "Gemini file analysis timed out or failed. Please try again.", 502);
+    if (timeoutSignal.aborted) {
+      return jsonFailure("VISION_TIMEOUT", "File analysis took too long. Please try a smaller file.", 504);
+    }
+    return jsonFailure("VISION_PROVIDER_FAILED", "Gemini file analysis failed. Please try again.", 502);
   }
 }

@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 8;
 const MAX_CLIENT_ENTRIES = 5_000;
@@ -11,6 +13,16 @@ export class RateLimitUnavailableError extends Error {
     super("The local rate limiter is unavailable.");
     this.name = "RateLimitUnavailableError";
   }
+}
+
+/**
+ * Vercel overwrites x-real-ip with the public client IP. Only accept a valid
+ * address from that platform header; do not trust arbitrary forwarded lists.
+ * Other hosts must normalize this header at their own trusted reverse proxy.
+ */
+export function getRequestClientKey(request: Request): string {
+  const value = request.headers.get("x-real-ip")?.trim();
+  return value && isIP(value) !== 0 ? value : "unknown";
 }
 
 function consumeLocalRateLimit(clientKey: string, now: number): boolean {

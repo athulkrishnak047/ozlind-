@@ -17,7 +17,7 @@ describe("POST /api/chat public access", () => {
     delete process.env.GROQ_API_KEY;
     const response = await POST(new Request("https://ozlind.test/api/chat", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-real-ip": "203.0.113.41" },
       body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] })
     }));
 
@@ -25,6 +25,21 @@ describe("POST /api/chat public access", () => {
     expect(await response.json()).toMatchObject({
       ok: false,
       error: { code: "PROVIDERS_NOT_CONFIGURED" }
+    });
+  });
+
+  it("rejects non-JSON requests before attempting provider work", async () => {
+    const response = await POST(new Request("https://ozlind.test/api/chat", {
+      method: "POST",
+      headers: { "content-type": "text/plain", "x-real-ip": "203.0.113.42" },
+      body: "{}"
+    }));
+
+    expect(response.status).toBe(415);
+    expect(response.headers.get("x-request-id")).toBeTruthy();
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_CONTENT_TYPE" }
     });
   });
 });

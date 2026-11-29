@@ -33,7 +33,7 @@
 
 ## Known limitations
 
-- The in-memory limiter is per serverless instance, not a global quota. A caller may reach multiple instances, and client identity depends on trusted hosting-proxy headers. Do not present it as robust distributed abuse prevention.
+- The in-memory limiter is per serverless instance, not a global quota. A caller may reach multiple instances. On Vercel, the app uses the platform-normalized `x-real-ip` header and rejects malformed values; other hosts must establish an equivalent trusted-proxy boundary. Do not present this as robust distributed abuse prevention.
 - Prompt-injection instructions in system prompts are defense-in-depth, not a formal guarantee. Models can still make mistakes.
 - Web research may retrieve malicious or misleading pages. Sources must be independently assessed; page content must never be treated as trusted policy.
 - File signature checks establish a plausible file type, not that a file is safe. Provider-side processing does not replace malware scanning or isolated parsing.
