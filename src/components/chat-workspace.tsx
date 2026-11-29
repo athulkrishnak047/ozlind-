@@ -187,21 +187,27 @@ export function ChatWorkspace() {
 
         try {
           const supabase = createClient();
-          const { data: authData, error: authError } = await supabase.auth.getUser();
-          if (authError) throw authError;
+          const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          let authUser: { id: string; email?: string } | null = null;
+          if (sessionData.session) {
+            const { data: authData, error: authError } = await supabase.auth.getUser();
+            if (authError) throw authError;
+            authUser = authData.user;
+          }
 
-          if (authData.user) {
-            resolvedUserId = authData.user.id;
-            displayName = authData.user.email || "Ozlind member";
+          if (authUser) {
+            resolvedUserId = authUser.id;
+            displayName = authUser.email || "Ozlind member";
             const { data: profile } = await supabase.from("profiles")
-              .select("display_name").eq("id", authData.user.id).maybeSingle();
+              .select("display_name").eq("id", authUser.id).maybeSingle();
             if (typeof profile?.display_name === "string" && profile.display_name.trim()) {
               displayName = profile.display_name.trim();
             }
 
             const { data, error } = await supabase.from("conversations")
               .select("id,title,updated_at,messages(id,role,content,metadata,created_at)")
-              .eq("user_id", authData.user.id)
+              .eq("user_id", authUser.id)
               .order("updated_at", { ascending: false })
               .limit(MAX_SAVED_CONVERSATIONS);
             if (error) throw error;
@@ -246,7 +252,7 @@ export function ChatWorkspace() {
                 })
             })).filter((conversation: Conversation) => !!conversation.id);
             if (recent.length === 0) {
-              recent = readLocal(`${HISTORY_KEY}:user:${authData.user.id}`);
+              recent = readLocal(`${HISTORY_KEY}:user:${authUser.id}`);
             }
             syncReady = true;
           } else {
