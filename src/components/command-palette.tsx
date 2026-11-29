@@ -26,6 +26,7 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
 
   const commands = useMemo<Command[]>(() => [
     { id: "new", label: "Start a new chat", detail: "Create a fresh conversation", icon: "oz-new-chat", shortcut: "N", run: onNewChat },
@@ -41,8 +42,44 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
 
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
+
+    function trapDialogFocus(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        inputRef.current?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", trapDialogFocus);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", trapDialogFocus);
+      previouslyFocused?.focus();
+    };
   }, [open]);
 
   function close() {
@@ -68,9 +105,6 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
     } else if (event.key === "Enter" && filtered[activeIndex]) {
       event.preventDefault();
       run(filtered[activeIndex]);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      close();
     }
   }
 
@@ -78,7 +112,7 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
     <div className="command-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) close();
     }}>
-      <section className="command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-title">
+      <section ref={dialogRef} className="command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-title">
         <div className="command-search-row">
           <OzlindIcon name="oz-search" size={18} />
           <input
