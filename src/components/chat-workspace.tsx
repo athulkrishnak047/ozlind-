@@ -228,16 +228,21 @@ export function ChatWorkspace() {
                         typeof (source as { url?: unknown }).url === "string" &&
                         /^https?:\/\//i.test((source as { url: string }).url))
                     : undefined;
-                  return {
+                  const feedback: ChatMessage["feedback"] =
+                    metadata.feedback === "up" || metadata.feedback === "down"
+                      ? metadata.feedback as "up" | "down"
+                      : undefined;
+                  const parsedMessage: ChatMessage = {
                     id: message.id,
                     role: message.role as Role,
                     content: message.content,
                     ...(typeof metadata.provider === "string" ? { provider: metadata.provider } : {}),
                     ...(typeof metadata.model === "string" ? { model: metadata.model } : {}),
                     ...(metadata.fallback === true ? { fallback: true } : {}),
-                    ...(metadata.feedback === "up" || metadata.feedback === "down" ? { feedback: metadata.feedback } : {}),
+                    ...(feedback ? { feedback } : {}),
                     ...(sources?.length ? { sources } : {})
                   };
+                  return parsedMessage;
                 })
             })).filter((conversation: Conversation) => !!conversation.id);
             if (recent.length === 0) {
