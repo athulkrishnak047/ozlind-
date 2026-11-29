@@ -20,19 +20,28 @@ export function buildWorkspaceContext(
     payload.project = {
       name: project.name.slice(0, 80),
       description: (project.description || "").slice(0, 500),
-      instructions: (project.instructions || "").slice(0, 4000),
+      instructions: (project.instructions || "").slice(0, 2500),
       files: (project.files || []).slice(0, 4).map((file) => ({
         name: file.name.slice(0, 180),
-        excerpt: file.content.slice(0, 3000)
+        excerpt: file.content.slice(0, 1200)
       }))
     };
   }
   if (memoryEnabled) {
     payload.savedMemory = memories.slice(0, 8).map((memory) => ({
       category: memory.category.slice(0, 24),
-      note: memory.content.slice(0, 500)
+      note: memory.content.slice(0, 350)
     }));
   }
   if (!payload.project && !payload.savedMemory?.length) return "";
-  return JSON.stringify(payload).slice(0, 10_000);
+  let serialized = JSON.stringify(payload);
+  while (serialized.length > 10_000) {
+    if (payload.savedMemory?.length) payload.savedMemory.pop();
+    else if (payload.project?.files.length) payload.project.files.pop();
+    else if (payload.project?.instructions) payload.project.instructions = payload.project.instructions.slice(0, Math.floor(payload.project.instructions.length / 2));
+    else if (payload.project?.description) payload.project.description = payload.project.description.slice(0, Math.floor(payload.project.description.length / 2));
+    else return "";
+    serialized = JSON.stringify(payload);
+  }
+  return serialized;
 }
