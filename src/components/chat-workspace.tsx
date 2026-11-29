@@ -923,7 +923,7 @@ export function ChatWorkspace() {
         </div>
 
         <div className="composer-area">
-          {errorMessage && <div className="error-banner" role="alert"><span>!</span><span>{errorMessage}</span>{!isBusy && messages.some((message) => message.role === "user" && !message.content.includes("[Attached file:")) && <button className="error-retry-button" type="button" onClick={retryLastResponse}>Retry</button>}<button type="button" onClick={() => setErrorMessage("")} aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
+          {errorMessage && <div className="error-banner" role="alert"><span>!</span><span className="error-message-text">{errorMessage}</span>{!isBusy && messages.some((message) => message.role === "user" && !message.content.includes("[Attached file:")) && <button className="error-retry-button" type="button" onClick={retryLastResponse}>Retry</button>}<button type="button" onClick={() => setErrorMessage("")} className="error-dismiss-button" aria-label="Dismiss error"><OzlindIcon name="oz-close" size={15} /></button></div>}
           <form className="composer" onSubmit={sendMessage} ref={composerRef}>
             <input
               ref={fileInputRef}
