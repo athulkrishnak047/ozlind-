@@ -14,7 +14,10 @@ Implemented in the current application:
 - Browser microphone recording and Groq Whisper speech-to-text. This is voice input, not real-time two-way voice.
 - Guest conversation history stored locally in the browser.
 - Supabase email/password signup, sign-in, account recovery, profile storage, and per-user cloud conversation sync for authenticated users.
-- Supabase row-level security for profile, conversation, and message ownership.\n- (In this release branch) account-owned Projects with scoped instructions and text/source knowledge files.\n- (In this release branch) explicitly opt-in personal memory with inspect/edit/delete controls; no automatic memory extraction.\n- (In this release branch) saved editable Artifacts for documents, code, tables, and diagrams.
+- Supabase row-level security for profile, conversation, and message ownership.
+- (In this release branch) account-owned Projects with scoped instructions and text/source knowledge files.
+- (In this release branch) explicitly opt-in personal memory with inspect/edit/delete controls; no automatic memory extraction.
+- (In this release branch) saved editable Artifacts for documents, code, tables, and diagrams.
 - Lint, strict TypeScript, Vitest, and production-build checks in GitHub Actions.
 
 Not yet implemented or not yet release-verified:
