@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
@@ -11,6 +12,7 @@ const HISTORY_KEY = "ozlind:conversations:v1";
 type Preferences = { reducedMotion: boolean; compactMode: boolean };
 const defaults: Preferences = { reducedMotion: false, compactMode: false };
 export function SettingsPanel() {
+  const router = useRouter();
   const [preferences, setPreferences] = useState<Preferences>(defaults);
   const [displayName, setDisplayName] = useState("Ozlind user");
   const [saved, setSaved] = useState(false);
@@ -115,7 +117,7 @@ export function SettingsPanel() {
     try {
       const { error } = await createClient().auth.signOut();
       if (error) throw error;
-      window.location.assign("/workspace");
+      router.replace("/workspace");
     } catch {
       setAccountMessage("You could not be signed out. Please try again.");
       setAccountBusy(false);
