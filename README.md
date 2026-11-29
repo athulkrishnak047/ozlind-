@@ -21,11 +21,10 @@ Implemented in the current application:
 - Lint, strict TypeScript, Vitest, and production-build checks in GitHub Actions.
 
 Not yet implemented or not yet release-verified:
-- Opt-in persistent memory with inspect/edit/delete and provenance.
-- Projects with scoped instructions, files, and project memory.
-- Editable artifacts for documents, code, tables, charts, and diagrams.
-- Image generation, real-time bidirectional voice, and voice interruption.
-- General tool registry, approval flows, sandboxed code execution, and durable agents.
+- Automatic memory extraction/provenance, project sharing/collaboration, and large binary project knowledge storage.
+- Image generation and editing.
+- Real-time bidirectional voice, playback, interruption, and reconnect.
+- General tool registry, permission grants, approval flows, sandboxed code execution, and durable agents.
 - Plugin/integration marketplace, developer API, billing, teams, and enterprise controls.
 - Globally shared quotas, complete observability/SLOs, and full device/browser accessibility verification.
 
