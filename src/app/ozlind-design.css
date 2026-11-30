@@ -1859,3 +1859,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .sidebar-collapse-toggle{display:inline-grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border:1px solid var(--oz-line);border-radius:9px;background:var(--oz-surface);color:var(--oz-muted)}
 .sidebar-collapse-toggle:hover{background:var(--oz-raised);color:var(--oz-text)}
 @media(max-width:760px){.sidebar-collapse-toggle{display:none}}
+
+/* Consistent primary navigation across secondary workspace pages. */
+.feature-nav-current{display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;background:var(--oz-accent-soft);color:var(--oz-text);font-size:12px;font-weight:650}
