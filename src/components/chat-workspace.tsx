@@ -1215,10 +1215,8 @@ export function ChatWorkspace() {
                 <div className="conversation-tools">
                   <button type="button" className="conversation-menu-trigger" onClick={() => setConversationMenuId((current) => current === "active" ? "" : "active")} disabled={isBusy} aria-haspopup="menu" aria-expanded={conversationMenuId === "active"}><OzlindIcon name="oz-more-vertical" size={16} /> More</button>
                   {conversationMenuId === "active" && <div className="conversation-menu" role="menu" aria-label="Conversation actions">
-                    <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); if (activeConversation) renameConversation(activeConversation.id); }}><OzlindIcon name="oz-edit" size={14} /> Rename chat</button>
                     <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); exportConversation(); }}><OzlindIcon name="oz-download" size={14} /> Export as Markdown</button>
                     <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); clearConversation(); }} disabled={isBusy}><OzlindIcon name="oz-close" size={14} /> Clear messages</button>
-                    <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); if (activeConversation) void deleteConversation(activeConversation.id); }} disabled={isBusy}><OzlindIcon name="oz-trash" size={14} /> Delete conversation</button>
                   </div>}
                 </div>
               </div>
@@ -1354,8 +1352,6 @@ export function ChatWorkspace() {
       onClose={() => setCommandOpen(false)}
       onNewChat={startNewChat}
       onFocusComposer={() => composerRef.current?.querySelector("textarea")?.focus()}
-      onExport={exportConversation}
-      onClear={clearConversation}
       onToggleWeb={() => setWebSearchEnabled((value) => !value)}
     />
     </>
