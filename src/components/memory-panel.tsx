@@ -84,7 +84,7 @@ export function MemoryPanel() {
   if(!userId) return <FeatureSignIn title="Personal memory" description="Sign in to keep a private set of notes that can personalize future Ozlind chats." error={error} next="/memory"/>;
 
   return <main className="feature-page">
-    <header className="feature-header"><Link href="/workspace" className="feature-brand"><OzlindMark/><span>ozlind.</span></Link><nav><Link href="/workspace">Assistant</Link><Link href="/projects">Projects</Link><Link href="/artifacts">Artifacts</Link><Link href="/settings">Settings</Link></nav></header>
+    <header className="feature-header"><Link href="/workspace" className="feature-brand"><OzlindMark/><span>ozlind.</span></Link><nav aria-label="Workspace navigation"><Link href="/workspace">Assistant</Link><Link href="/projects">Projects</Link><span className="feature-nav-current" aria-current="page">Memory</span><Link href="/settings">Settings</Link></nav></header>
     <section className="feature-intro"><p className="feature-eyebrow">PERSONALIZATION</p><h1>Memory</h1><p>Choose exactly what Ozlind can remember. Nothing is automatically saved from your conversations.</p></section>
     {error&&<p className="feature-alert" role="alert">{error}</p>}{notice&&<p className="feature-notice" role="status">{notice}</p>}
     <section className="feature-card memory-control-card">
