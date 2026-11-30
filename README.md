@@ -8,7 +8,7 @@ Ozlind is an original AI workspace. It is not a ChatGPT rebrand and does not cla
 
 Implemented in the current application:
 - Chat-first Next.js workspace with responsive desktop/mobile navigation, theme settings, command palette, conversation search, and message actions.
-- Streaming Claude, OpenAI, Gemini and Groq text chat, user provider preference, bounded generation, cancellation, and pre-first-token fallback.
+- Streaming Gemini and Groq text chat, user provider preference, bounded generation, cancellation, and pre-first-token fallback.
 - Live web research with provider fallback and source links.
 - Gemini-powered understanding of supported PDFs, images, and short videos (10 MB upload limit).
 - Browser microphone recording and Groq Whisper speech-to-text. This is voice input, not real-time two-way voice.
@@ -35,7 +35,7 @@ A capability is not considered production-ready solely because code exists or CI
 - Next.js App Router, React, and strict TypeScript
 - Node.js 26 runtime
 - Vercel Functions and Git-based deployments
-- Vercel AI SDK adapters for Claude, OpenAI, Gemini and Groq
+- Vercel AI SDK adapters for Gemini and Groq only
 - Vitest unit and contract tests
 - No Redis or external rate-limit database in the current phase
 
@@ -49,7 +49,7 @@ cp .env.example .env.local
 npm run dev
 ~~~
 
-Configure at least one provider key locally to enable AI responses. Provider credentials must remain server-side and must never use `NEXT_PUBLIC_` prefixes.
+Configure either GEMINI_API_KEY or GROQ_API_KEY locally to enable AI responses. No OpenAI or Anthropic API keys are used or required. Provider credentials must remain server-side and must never use `NEXT_PUBLIC_` prefixes.
 
 ## Production configuration
 
@@ -78,7 +78,7 @@ Or run all checks in sequence with `npm run verify`.
 
 ## Product experience
 
-The public landing page is in `src/components/landing-page.tsx`; the chat workspace is served at `/workspace`. The workspace supports streamed Claude/OpenAI/Gemini/Groq responses, provider preference, stop generation, message actions, live research, voice-to-text, and attachments. Guests keep browser-local history; authenticated users can sync conversations through Supabase.
+The public landing page is in `src/components/landing-page.tsx`; the chat workspace is served at `/workspace`. The workspace supports streamed Gemini/Groq responses, provider preference, stop generation, message actions, live research, voice-to-text, and attachments. Guests keep browser-local history; authenticated users can sync conversations through Supabase.
 
 ## Product and release quality
 
