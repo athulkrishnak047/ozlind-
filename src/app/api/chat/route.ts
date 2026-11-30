@@ -83,8 +83,8 @@ export async function POST(request: Request): Promise<Response> {
     return jsonFailure(parsed.code, parsed.message, status);
   }
 
-  if (!process.env.ANTHROPIC_API_KEY?.trim() && !process.env.OPENAI_API_KEY?.trim() && !process.env.GEMINI_API_KEY?.trim() && !process.env.GROQ_API_KEY?.trim()) {
-    return jsonFailure("PROVIDERS_NOT_CONFIGURED", "No model runtime is configured for this service.", 503);
+  if (!process.env.GEMINI_API_KEY?.trim() && !process.env.GROQ_API_KEY?.trim()) {
+    return jsonFailure("PROVIDERS_NOT_CONFIGURED", "Neither Gemini nor Groq is configured for this service.", 503);
   }
 
   const messages: ModelMessage[] = parsed.messages.map(({ role, content }) => ({ role, content }));
