@@ -1,25 +1,34 @@
 # AI orchestration
 
-**Status:** Public anonymous beta endpoint with server-side provider credentials and best-effort in-memory rate limiting.  
+**Status:** Public beta with server-side provider credentials and best-effort in-memory rate limiting.  
 **Runtime:** Node.js Route Handler on Vercel.
 
 ## Components
 
-- Vercel AI SDK provides the provider-neutral streaming interface.
-- `src/lib/ai/engine.ts` owns the system policy, per-provider timeout, output budget, lifecycle events and pre-first-token fallback. Route handlers own HTTP validation and SSE transport.
-- Google Generative AI adapter uses `@ai-sdk/google`.
-- Groq adapter uses `@ai-sdk/groq`.
+- Vercel AI SDK provides a provider-neutral streaming interface.
+- `src/lib/ai/engine.ts` owns system policy, per-provider timeout, output budget, lifecycle events and pre-first-token fallback.
+- Anthropic Claude uses `@ai-sdk/anthropic`; OpenAI uses `@ai-sdk/openai`.
+- Google Gemini uses `@ai-sdk/google`; Groq uses `@ai-sdk/groq`.
 - Provider selection and model IDs are server-side configuration; clients cannot submit arbitrary model names.
-- API keys are read only from `GEMINI_API_KEY` and `GROQ_API_KEY`. Never expose them through `NEXT_PUBLIC_*`.
+- All provider API keys remain server-side. Never expose them through `NEXT_PUBLIC_*`.
 
-## Defaults and overrides
+## Providers and defaults
 
-| Provider | Default model | Environment override |
-| --- | --- | --- |
-| Gemini | `gemini-3.8-flash` | `GEMINI_MODEL` |
-| Groq | `openai/gpt-oss-120b` | `GROQ_MODEL` |
+| Provider | Default model | Environment override | Credential |
+| --- | --- | --- | --- |
+| Claude | `claude-sonnet-4-5` | `ANTHROPIC_MODEL` | `ANTHROPIC_API_KEY` |
+| OpenAI | `gpt-4.1` | `OPENAI_MODEL` | `OPENAI_API_KEY` |
+| Gemini | `gemini-3.8-flash` | `GEMINI_MODEL` | `GEMINI_API_KEY` |
+| Groq | `openai/gpt-oss-120b` | `GROQ_MODEL` | `GROQ_API_KEY` |
 
-Model availability, quotas, pricing, and free-tier eligibility are controlled by providers and can change. A configured key does not guarantee free or unlimited inference.
+These defaults are conservative compatibility defaults, not a claim that they are each provider's newest model. Model availability, quotas, pricing, and access policies are controlled by providers and can change.
+
+## Routing
+
+- `auto` tries configured providers in this order: Claude, OpenAI, Gemini, Groq.
+- Selecting a provider makes it preferred, not exclusive; other configured providers may be tried if it fails before producing its first text.
+- Once a provider has emitted text, the engine never restarts on another provider, avoiding duplicated or contradictory partial output.
+- Live web research remains a separate route and currently uses Gemini or Groq search capabilities. Selecting Claude/OpenAI for ordinary chat does not imply that those providers execute the research tools.
 
 ## Request contract
 
@@ -31,42 +40,43 @@ Headers:
 Body:
 ~~~json
 {
-  "provider": "auto",
+  "provider": "anthropic",
   "messages": [{ "role": "user", "content": "Hello, Ozlind" }]
 }
 ~~~
 
-- `provider` is optional: `auto`, `gemini`, or `groq`.
-- `auto` tries Gemini first, then Groq. Selecting one provider makes it preferred, not exclusive.
+- `provider` is optional: `auto`, `anthropic`, `openai`, `gemini`, or `groq`.
 - Only user and assistant messages are accepted. The final message must be from the user.
 - Maximum 20 messages, 8,000 characters per message, 24,000 total characters, and 48 KiB request body.
 - The endpoint streams Server-Sent Events: `start`, `delta`, `done`, or `error`.
-- The first provider that emits text wins. If a provider fails before its first text chunk, the next configured provider is attempted. Once output has begun, the stream is not silently restarted on another model.
+- First provider to emit text wins. If a provider fails before its first text chunk, the next configured provider is attempted.
 
 ## Safety and operational controls
 
-- No Redis, Upstash, or external rate-limit database is required.
 - A bounded in-memory sliding window limits each observed client key to 8 requests per minute per running server instance.
-- Serverless instances do not share memory; this is best-effort abuse protection, not a global or account-level quota. A distributed limiter can be added later if traffic requires it.
-- Request bodies and output are bounded. No external tools are exposed to the standard chat model in this phase. Live research and Gemini file analysis are separate, explicitly selected routes.
+- Serverless instances do not share memory; this is best-effort abuse protection, not a global or account-level quota.
+- Request bodies and output are bounded. No external tools are exposed to the standard chat model in this phase.
 - Each provider attempt has a 25-second timeout; the route has a 60-second maximum duration.
-- Provider SDK retries are disabled inside an attempt so the engine can apply its explicit fallback policy and keep the total work bounded.
-- Client disconnects abort the active provider request. After the first text chunk, an interrupted response is reported instead of silently restarting on another provider.
-- Provider fallback only occurs before the first emitted text. After streaming starts, the client receives a clear interruption event rather than duplicated output.
-- No prompt, completion, key, or raw upstream error is intentionally written to logs.
+- Provider SDK retries are disabled inside an attempt so the engine can apply its explicit fallback policy.
+- Client disconnects abort the active provider request.
+- Raw upstream errors, provider credentials, prompts, and completions are not intentionally written to logs.
 
 ## Deployment configuration
 
-In Vercel Project Settings → Environment Variables, configure at least one:
+Configure at least one provider key in Vercel Project Settings → Environment Variables:
+- `ANTHROPIC_API_KEY`
+- `OPENAI_API_KEY`
 - `GEMINI_API_KEY`
 - `GROQ_API_KEY`
 
-Optional:
+Optional model overrides:
+- `ANTHROPIC_MODEL`
+- `OPENAI_MODEL`
 - `GEMINI_MODEL`
 - `GROQ_MODEL`
 
-Apply secrets to the intended environments and redeploy. A successful build does not prove that provider credentials or quotas are valid; verify with a controlled live request.
+Apply secrets to intended environments and redeploy. A successful build does not prove credentials, provider access, model availability, or quotas are valid; verify with controlled live requests.
 
 ## Current limitations
 
-The endpoint is public and anonymous. The in-memory IP limit is a baseline anti-abuse control, not per-account quotas, identity, billing, or a guarantee against sophisticated distributed abuse. Browser-local chat history is not synced or backed up. Account identity, server-side persistence, durable memory, retrieval, in-chat tool execution/agents, real-time voice, and billing need separate designs and tests. A separate Gemini route already supports bounded PDF, image, and short-video analysis.
+The endpoint is public and anonymous. The in-memory IP limit is not per-account quota, identity, billing, or a guarantee against distributed abuse. Browser-local chat history is not synced or backed up for guests. Full tool execution, sandboxed code, durable agents, realtime two-way voice, image generation, plugin integrations, billing, teams and enterprise controls remain separate roadmap work. PDF, image and short-video analysis is currently routed through Gemini.
