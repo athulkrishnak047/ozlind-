@@ -26,12 +26,12 @@ describe("chat request contract", () => {
     }))).toMatchObject({ ok: false, code: "INVALID_MESSAGES" });
   });
 
-  it("accepts each supported provider preference without accepting arbitrary model IDs", () => {
-    for (const provider of ["anthropic", "openai", "gemini", "groq"]) {
+  it("accepts only Gemini and Groq provider preferences", () => {
+    for (const provider of ["gemini", "groq"]) {
       expect(parseChatRequest(JSON.stringify({ provider, messages: [{ role: "user", content: "Hello" }] })))
         .toMatchObject({ ok: true, preferredProvider: provider });
     }
-    expect(parseChatRequest(JSON.stringify({ provider: "unknown-model", messages: [{ role: "user", content: "Hello" }] })))
+    for (const provider of ["openai", "anthropic", "unknown-model"]) {\n      expect(parseChatRequest(JSON.stringify({ provider, messages: [{ role: "user", content: "Hello" }] })))
       .toMatchObject({ ok: false, code: "INVALID_MESSAGES" });
   });
 
