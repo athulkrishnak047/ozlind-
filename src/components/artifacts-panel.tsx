@@ -136,7 +136,7 @@ export function ArtifactsPanel() {
   return <main className="feature-page">
     <header className="feature-header">
       <Link href="/workspace" className="feature-brand"><OzlindMark /><span>ozlind.</span></Link>
-      <nav><Link href="/workspace">Assistant</Link><Link href="/projects">Projects</Link><Link href="/memory">Memory</Link><Link href="/settings">Settings</Link></nav>
+      <nav aria-label="Workspace navigation"><Link href="/workspace">Assistant</Link><Link href="/projects">Projects</Link><span className="feature-nav-current" aria-current="page">Artifacts</span><Link href="/settings">Settings</Link></nav>
     </header>
     <section className="feature-intro"><p className="feature-eyebrow">CREATE & REFINE</p><h1>Artifacts</h1><p>Save a response from chat, then edit, preview, and export documents, code, tables, and diagrams in a focused workspace.</p></section>
     {error && <p className="feature-alert" role="alert">{error}</p>}

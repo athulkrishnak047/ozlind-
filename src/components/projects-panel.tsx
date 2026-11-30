@@ -153,7 +153,7 @@ export function ProjectsPanel() {
   if (!userId) return <FeatureSignIn title="Projects" description="Sign in to create private workspaces with dedicated instructions and reference files." error={error} />;
 
   return <main className="feature-page">
-    <header className="feature-header"><Link href="/workspace" className="feature-brand"><OzlindMark /><span>ozlind.</span></Link><nav><Link href="/workspace">Assistant</Link><Link href="/artifacts">Artifacts</Link><Link href="/memory">Memory</Link><Link href="/settings">Settings</Link></nav></header>
+    <header className="feature-header"><Link href="/workspace" className="feature-brand"><OzlindMark /><span>ozlind.</span></Link><nav aria-label="Workspace navigation"><Link href="/workspace">Assistant</Link><span className="feature-nav-current" aria-current="page">Projects</span><Link href="/settings">Settings</Link></nav></header>
     <section className="feature-intro"><p className="feature-eyebrow">YOUR WORKSPACE</p><h1>Projects</h1><p>Give each project its own instructions and reference material. When selected in chat, its context stays scoped to that project.</p></section>
     {error && <p className="feature-alert" role="alert">{error}</p>}
     {notice && <p className="feature-notice" role="status">{notice}</p>}

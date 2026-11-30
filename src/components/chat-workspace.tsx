@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { RichText } from "./rich-text";
-import { ThemeToggle } from "./theme-toggle";
 import { CommandPalette } from "./command-palette";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
@@ -14,7 +13,7 @@ type Role = "user" | "assistant";
 type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; feedback?: "up" | "down"; sources?: { title: string; url: string }[] };
 type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
-type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string };
+type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string; customTitle?: boolean };
 type WorkspaceProject = { id: string; name: string; description: string; instructions: string; project_files: Array<{ id: string; name: string; mime_type: string; content: string }> };
 type SavedMemory = { id: string; category: string; content: string };
 const HISTORY_KEY = "ozlind:conversations:v1";
@@ -30,6 +29,7 @@ function isConversation(value: unknown): value is Conversation {
     typeof item.title === "string" &&
     typeof item.updatedAt === "number" &&
     (item.projectId === undefined || typeof item.projectId === "string") &&
+    (item.customTitle === undefined || typeof item.customTitle === "boolean") &&
     Array.isArray(item.messages) &&
     item.messages.every((message) => {
       if (!message || typeof message !== "object") return false;
@@ -95,6 +95,7 @@ export function ChatWorkspace() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [conversationMenuId, setConversationMenuId] = useState("");
   const activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
   const messages = useMemo(() => activeConversation?.messages ?? [], [activeConversation]);
   const visibleConversations = useMemo(() => conversations
@@ -113,7 +114,7 @@ export function ChatWorkspace() {
       return {
         ...conversation,
         messages: nextMessages,
-        title: firstUserMessage ? firstUserMessage.content.trim().slice(0, 48) : "New chat",
+        title: conversation.customTitle ? conversation.title : firstUserMessage ? firstUserMessage.content.trim().slice(0, 48) : "New chat",
         updatedAt: timestampNow()
       };
     }));
@@ -159,6 +160,26 @@ export function ChatWorkspace() {
   ), [activeProject, savedMemories, memoryEnabled]);
 
   useEffect(() => {
+    const syncProviderPreference = () => {
+      try {
+        const raw = window.localStorage.getItem("ozlind:preferences:v1");
+        const parsed: unknown = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === "object") {
+          const preferred = (parsed as Record<string, unknown>).preferredProvider;
+          if (preferred === "auto" || preferred === "gemini" || preferred === "groq") setProvider(preferred);
+        }
+      } catch { /* Keep the safe automatic provider default. */ }
+    };
+    syncProviderPreference();
+    window.addEventListener("ozlind:preferences-updated", syncProviderPreference);
+    window.addEventListener("storage", syncProviderPreference);
+    return () => {
+      window.removeEventListener("ozlind:preferences-updated", syncProviderPreference);
+      window.removeEventListener("storage", syncProviderPreference);
+    };
+  }, []);
+
+  useEffect(() => {
     const syncProfile = (event?: Event) => {
       const detail = event instanceof CustomEvent && typeof event.detail === "string" ? event.detail : "";
       if (detail) { setAccountName(detail); return; }
@@ -180,10 +201,22 @@ export function ChatWorkspace() {
         event.preventDefault();
         setCommandOpen((open) => !open);
       }
-      if (event.key === "Escape") setCommandOpen(false);
+      if (event.key === "Escape") {
+        setCommandOpen(false);
+        setConversationMenuId("");
+      }
+    }
+    function closeConversationMenu(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".history-menu, .history-menu-toggle, .conversation-menu, .conversation-menu-trigger")) return;
+      setConversationMenuId("");
     }
     window.addEventListener("keydown", handleGlobalShortcut);
-    return () => window.removeEventListener("keydown", handleGlobalShortcut);
+    document.addEventListener("pointerdown", closeConversationMenu);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalShortcut);
+      document.removeEventListener("pointerdown", closeConversationMenu);
+    };
   }, []);
 
   useEffect(() => {
@@ -243,6 +276,7 @@ export function ChatWorkspace() {
               title: typeof row.title === "string" ? row.title : "New chat",
               updatedAt: Date.parse(row.updated_at) || timestampNow(),
               ...(row.metadata && typeof row.metadata === "object" && typeof (row.metadata as Record<string, unknown>).projectId === "string" ? { projectId: (row.metadata as Record<string, string>).projectId } : {}),
+              ...(row.metadata && typeof row.metadata === "object" && (row.metadata as Record<string, unknown>).customTitle === true ? { customTitle: true } : {}),
               messages: (Array.isArray(row.messages) ? row.messages : [])
                 .filter((message) => (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
                 .sort((a, b) => (Date.parse(a.created_at || "") || 0) - (Date.parse(b.created_at || "") || 0))
@@ -400,7 +434,10 @@ export function ChatWorkspace() {
             id: conversation.id,
             user_id: accountUserId,
             title: conversation.title.slice(0, 200) || "New chat",
-            metadata: conversation.projectId ? { projectId: conversation.projectId } : {},
+            metadata: {
+              ...(conversation.projectId ? { projectId: conversation.projectId } : {}),
+              ...(conversation.customTitle ? { customTitle: true } : {})
+            },
             updated_at: new Date(conversation.updatedAt).toISOString()
           }, { onConflict: "id" });
           if (conversationError) throw conversationError;
@@ -492,6 +529,7 @@ export function ChatWorkspace() {
     abortRef.current?.abort();
     abortRef.current = null;
     const conversation: Conversation = { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
+    setConversationMenuId("");
     setConversations((current) => [conversation, ...current].slice(0, MAX_SAVED_CONVERSATIONS));
     setActiveConversationId(conversation.id);
     setActiveProjectId("");
@@ -500,22 +538,43 @@ export function ChatWorkspace() {
     setAttachment(null);
     setStatus("idle");
     setErrorMessage("");
+    setConversationMenuId("");
   }
 
-  function deleteConversation(conversationId: string) {
+  function renameConversation(conversationId: string) {
+    if (isBusy) return;
+    const conversation = conversations.find((item) => item.id === conversationId);
+    if (!conversation) return;
+    const proposed = window.prompt("Rename conversation", conversation.title);
+    if (proposed === null) return;
+    const title = proposed.trim().slice(0, 80);
+    if (!title) {
+      setErrorMessage("A conversation title cannot be empty.");
+      setConversationMenuId("");
+      return;
+    }
+    setConversations((current) => current.map((item) => item.id === conversationId
+      ? { ...item, title, customTitle: true, updatedAt: timestampNow() }
+      : item));
+    setConversationMenuId("");
+  }
+
+  async function deleteConversation(conversationId: string) {
     if (isBusy) return;
     const conversation = conversations.find((item) => item.id === conversationId);
     if (!conversation) return;
     if (!window.confirm(`Delete “${conversation.title}”? This cannot be undone.`)) return;
+    setConversationMenuId("");
+    if (accountUserId && cloudSyncReady) {
+      const { error } = await createClient().from("conversations").delete()
+        .eq("id", conversationId).eq("user_id", accountUserId);
+      if (error) {
+        setErrorMessage("This conversation could not be deleted from cloud history. Please try again.");
+        return;
+      }
+    }
     const remaining = conversations.filter((item) => item.id !== conversationId);
     const nextActive = remaining[0] ?? { id: newId(), title: "New chat", updatedAt: timestampNow(), messages: [] };
-    if (accountUserId && cloudSyncReady) {
-      void (async () => {
-        const { error } = await createClient().from("conversations").delete()
-          .eq("id", conversationId).eq("user_id", accountUserId);
-        if (error) setErrorMessage("This conversation could not be deleted from cloud history. Please try again.");
-      })();
-    }
     setConversations(remaining.length ? remaining : [nextActive]);
     if (conversationId === activeConversationId) {
       stopReading();
@@ -539,6 +598,7 @@ export function ChatWorkspace() {
     abortRef.current = null;
     setActiveConversationId(conversationId);
     setActiveProjectId(conversations.find((item) => item.id === conversationId)?.projectId || "");
+    setConversationMenuId("");
     setSidebarOpen(false);
     setDraft("");
     setAttachment(null);
@@ -1059,12 +1119,12 @@ export function ChatWorkspace() {
         </button>
 
         <div className="sidebar-section">
-          <p className="sidebar-label">WORKSPACE</p>
+          <p className="sidebar-label">MAIN</p>
           <Link href="/workspace" className="nav-item active"><OzlindIcon name="oz-sparkles" size={18} /> Assistant</Link>
+        </div>
+        <div className="sidebar-section">
+          <p className="sidebar-label">WORKSPACES</p>
           <Link href="/projects" className="nav-item"><OzlindIcon name="oz-projects" size={18} /> Projects</Link>
-          <Link href="/artifacts" className="nav-item"><OzlindIcon name="oz-code" size={18} /> Artifacts</Link>
-          <Link href="/memory" className="nav-item"><OzlindIcon name="oz-sparkles" size={18} /> Memory</Link>
-          <Link href="/settings" className="nav-item settings-nav-item"><OzlindIcon name="oz-settings" size={18} /> Settings</Link>
         </div>
 
         <div className="sidebar-section recent-chats">
@@ -1082,7 +1142,11 @@ export function ChatWorkspace() {
               <button className={`nav-item history-item ${conversation.id === activeConversationId ? "active" : ""}`} type="button" onClick={() => openConversation(conversation.id)} disabled={isBusy}>
                 <OzlindIcon name="oz-history" size={17} /><span className="history-title">{conversation.title}</span>
               </button>
-              <button className="history-delete" type="button" onClick={() => deleteConversation(conversation.id)} disabled={isBusy} aria-label={`Delete conversation: ${conversation.title}`} title="Delete conversation"><OzlindIcon name="oz-close" size={15} /></button>
+              <button className="history-menu-toggle" type="button" onClick={() => setConversationMenuId((current) => current === conversation.id ? "" : conversation.id)} disabled={isBusy} aria-label={`More actions for ${conversation.title}`} aria-haspopup="menu" aria-expanded={conversationMenuId === conversation.id} title="Conversation options"><OzlindIcon name="oz-more-vertical" size={16} /></button>
+              {conversationMenuId === conversation.id && <div className="history-menu" role="menu" aria-label={`Actions for ${conversation.title}`}>
+                <button type="button" role="menuitem" onClick={() => renameConversation(conversation.id)}><OzlindIcon name="oz-edit" size={14} /> Rename</button>
+                <button type="button" role="menuitem" onClick={() => void deleteConversation(conversation.id)}><OzlindIcon name="oz-trash" size={14} /> Delete conversation</button>
+              </div>}
             </div>
           ))}
           {historySearch.trim() && visibleConversations.length === 0 && <div className="history-empty-state"><p>No conversations match “{historySearch.trim()}”.</p><button type="button" onClick={() => setHistorySearch("")}>Clear search</button></div>}
@@ -1090,6 +1154,7 @@ export function ChatWorkspace() {
         </div>
 
         <div className="sidebar-spacer" />
+        <div className="sidebar-footer-nav"><Link href="/settings" className="nav-item"><OzlindIcon name="oz-settings" size={18} /> Settings</Link></div>
         <Link className="profile-row" href={accountUserId ? "/settings#account" : "/login"} aria-label={accountUserId ? "Open account settings" : "Sign in to sync your chats"}>
           <div className="profile-avatar">{accountName.trim().charAt(0).toUpperCase() || "O"}</div>
           <div><strong>{accountName}</strong><span>{accountUserId ? "Account · Cloud sync" : "Sign in to sync chats"}</span></div>
@@ -1105,18 +1170,18 @@ export function ChatWorkspace() {
             <OzlindMark className="mobile-brand-mark" />
             <span>ozlind<span className="mobile-brand-period">.</span></span>
           </Link>
+          <button className="sidebar-collapse-toggle" type="button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}><OzlindIcon name={sidebarCollapsed ? "oz-expand" : "oz-collapse"} size={17} /></button>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>Assistant</strong></div>
           <label className="workspace-project-control"><span>Project</span><select aria-label="Project context" value={activeProjectId} onChange={(event) => chooseProject(event.target.value)}><option value="">No project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
           <div className="topbar-actions">
             <button className="mobile-compose-trigger" type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat">
               <OzlindIcon name="oz-new-chat" size={20} />
             </button>
-            <button className="command-trigger workspace-command-trigger" type="button" onClick={() => setCommandOpen(true)} aria-label="Open chat menu and workspace actions" title="Search actions · Ctrl K">
+            <button className="command-trigger workspace-command-trigger" type="button" onClick={() => setCommandOpen(true)} aria-label="Open quick actions" title="Quick actions · Ctrl K">
               <span className="desktop-search-icon"><OzlindIcon name="oz-search" size={16} /></span>
               <span className="mobile-more-icon"><OzlindIcon name="oz-more-vertical" size={20} /></span>
-              <span>Search</span><kbd>Ctrl K</kbd>
+              <span>Actions</span><kbd>Ctrl K</kbd>
             </button>
-            <ThemeToggle />
           </div>
         </header>
 
@@ -1148,9 +1213,11 @@ export function ChatWorkspace() {
               <div className="conversation-heading">
                 <span>{activeConversation?.title || "NEW CONVERSATION"}</span>
                 <div className="conversation-tools">
-                  <button type="button" onClick={exportConversation}>Export .md</button>
-                  <button type="button" onClick={clearConversation} disabled={isBusy}>Clear chat</button>
-                  <button type="button" onClick={startNewChat}>New chat</button>
+                  <button type="button" className="conversation-menu-trigger" onClick={() => setConversationMenuId((current) => current === "active" ? "" : "active")} disabled={isBusy} aria-haspopup="menu" aria-expanded={conversationMenuId === "active"}><OzlindIcon name="oz-more-vertical" size={16} /> More</button>
+                  {conversationMenuId === "active" && <div className="conversation-menu" role="menu" aria-label="Conversation actions">
+                    <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); exportConversation(); }}><OzlindIcon name="oz-download" size={14} /> Export as Markdown</button>
+                    <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); clearConversation(); }} disabled={isBusy}><OzlindIcon name="oz-close" size={14} /> Clear messages</button>
+                  </div>}
                 </div>
               </div>
               {messages.map((message, index) => (
@@ -1255,15 +1322,9 @@ export function ChatWorkspace() {
                 >
                   <OzlindIcon name="oz-attach" size={20} />
                 </button>
-                <label className="sr-only" htmlFor="provider-select">Choose AI model</label>
-                <select className="model-select" id="provider-select" aria-label="Choose AI model" value={attachment ? "gemini" : provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={!historyLoaded || isBusy || !!attachment} title={attachment ? "PDF, image and video analysis currently runs on Gemini." : "Choose the preferred chat model."}>
-                  <option value="auto">Auto</option>
-                  <option value="gemini">Gemini</option>
-                  <option value="groq">Groq</option>
-                </select>
                 <button className={`web-search-button ${webSearchEnabled ? "enabled" : ""}`} type="button" onClick={() => setWebSearchEnabled((value) => !value)} disabled={!historyLoaded || isBusy || !!attachment} aria-pressed={webSearchEnabled} title={attachment ? "Remove the attachment to use live web research." : "Use live web research"}>
                   <OzlindIcon name="oz-globe" size={17} />
-                  <span>Search</span>
+                  <span>Research</span>
                 </button>
                 <button className={`voice-button ${isRecording ? "recording" : ""}`} type="button" onClick={() => void toggleVoiceRecording()} disabled={!historyLoaded || isBusy} aria-label={isRecording ? "Stop voice recording" : "Start voice recording"} title={isRecording ? "Stop recording" : "Speak your message"}>
                   {isRecording ? <OzlindIcon name="oz-stop" size={18} /> : <OzlindIcon name="oz-mic" size={19} />}
@@ -1291,8 +1352,6 @@ export function ChatWorkspace() {
       onClose={() => setCommandOpen(false)}
       onNewChat={startNewChat}
       onFocusComposer={() => composerRef.current?.querySelector("textarea")?.focus()}
-      onExport={exportConversation}
-      onClear={clearConversation}
       onToggleWeb={() => setWebSearchEnabled((value) => !value)}
     />
     </>

@@ -9,8 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 const PREFS_KEY = "ozlind:preferences:v1";
 const PROFILE_KEY = "ozlind:profile:v1";
 const HISTORY_KEY = "ozlind:conversations:v1";
-type Preferences = { reducedMotion: boolean; compactMode: boolean };
-const defaults: Preferences = { reducedMotion: false, compactMode: false };
+type Preferences = { reducedMotion: boolean; compactMode: boolean; preferredProvider: "auto" | "gemini" | "groq" };
+const defaults: Preferences = { reducedMotion: false, compactMode: false, preferredProvider: "auto" };
 export function SettingsPanel() {
   const router = useRouter();
   const [preferences, setPreferences] = useState<Preferences>(defaults);
@@ -34,7 +34,8 @@ export function SettingsPanel() {
           const value = parsed as Record<string, unknown>;
           nextPreferences = {
             reducedMotion: typeof value.reducedMotion === "boolean" ? value.reducedMotion : defaults.reducedMotion,
-            compactMode: typeof value.compactMode === "boolean" ? value.compactMode : defaults.compactMode
+            compactMode: typeof value.compactMode === "boolean" ? value.compactMode : defaults.compactMode,
+            preferredProvider: value.preferredProvider === "gemini" || value.preferredProvider === "groq" ? value.preferredProvider : "auto"
           };
         }
       }
@@ -85,6 +86,7 @@ export function SettingsPanel() {
     document.documentElement.dataset.motion = preferences.reducedMotion ? "reduced" : "full";
     document.documentElement.dataset.density = preferences.compactMode ? "compact" : "comfortable";
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); } catch { /* Optional persistence. */ }
+    window.dispatchEvent(new Event("ozlind:preferences-updated"));
   }, [preferences, preferencesLoaded]);
   async function saveProfile() {
     const name = displayName.trim().slice(0, 48) || "Ozlind user";
@@ -150,28 +152,40 @@ export function SettingsPanel() {
     <aside className="settings-rail">
       <Link href="/workspace" className="settings-brand"><OzlindMark /><span>ozlind<span>.</span></span></Link>
       <p className="settings-rail-label">WORKSPACE</p><Link href="/workspace" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> Assistant</Link>
-      <Link href="/projects" className="settings-rail-link"><OzlindIcon name="oz-projects" size={17} /> Projects</Link><Link href="/artifacts" className="settings-rail-link"><OzlindIcon name="oz-code" size={17} /> Artifacts</Link><Link href="/memory" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> Memory</Link><p className="settings-rail-label">PREFERENCES</p>
+      <p className="settings-rail-label">PREFERENCES</p>
       <a href="#appearance" className="settings-rail-link active"><OzlindIcon name="oz-sun" size={17} /> Appearance</a>
+      <a href="#ai-chat" className="settings-rail-link"><OzlindIcon name="oz-sparkles" size={17} /> AI & chat</a>
       <a href="#account" className="settings-rail-link"><OzlindIcon name="oz-user" size={17} /> Account</a>
       <a href="#privacy" className="settings-rail-link"><OzlindIcon name="oz-shield" size={17} /> Privacy & data</a>
       <div className="settings-rail-spacer" /><Link href="/workspace" className="settings-back-link"><OzlindIcon name="oz-chevron-left" size={16} /> Back to workspace</Link>
     </aside>
     <section className="settings-content">
       <header className="settings-header"><div><p className="settings-eyebrow">OZLIND / PREFERENCES</p><h1>Settings</h1><p>Make your workspace feel right for the way you work.</p></div></header>
+      <section className="settings-section" id="workspace-tools">
+        <div className="settings-section-heading"><div><span>01</span><h2>Workspace tools</h2></div><p>Keep the main navigation focused. Open these secondary areas only when you need them.</p></div>
+        <div className="settings-tool-grid">
+          <Link href="/artifacts" className="settings-tool-card"><span className="settings-tool-icon"><OzlindIcon name="oz-code" size={19} /></span><strong>Artifacts</strong><small>Manage saved documents, code and outputs</small><span className="settings-tool-open">Open workspace <OzlindIcon name="oz-chevron-right" size={14} /></span></Link>
+          <Link href="/memory" className="settings-tool-card"><span className="settings-tool-icon"><OzlindIcon name="oz-sparkles" size={19} /></span><strong>Memory</strong><small>Review and control what Ozlind remembers</small><span className="settings-tool-open">Open workspace <OzlindIcon name="oz-chevron-right" size={14} /></span></Link>
+        </div>
+      </section>
       <section className="settings-section" id="appearance">
-        <div className="settings-section-heading"><div><span>01</span><h2>Appearance</h2></div><p>Keep the interface comfortable across every session.</p></div>
+        <div className="settings-section-heading"><div><span>02</span><h2>Appearance</h2></div><p>Keep the interface comfortable across every session.</p></div>
         <div className="settings-card settings-theme-card"><div className="settings-card-copy"><strong>Color theme</strong><span>Switch between pure black and pure white canvases.</span></div><div className="settings-theme-control"><ThemeToggle /></div></div>
         <div className="settings-card settings-toggle-card"><div className="settings-card-copy"><strong>Reduced motion</strong><span>Minimize animations and transitions.</span></div><button type="button" role="switch" aria-label="Reduced motion" aria-checked={preferences.reducedMotion} className={`settings-switch ${preferences.reducedMotion ? "on" : ""}`} onClick={() => setPreferences(p => ({ ...p, reducedMotion: !p.reducedMotion }))}><span /></button></div>
         <div className="settings-card settings-toggle-card"><div className="settings-card-copy"><strong>Compact workspace</strong><span>Reduce spacing to fit more content on screen.</span></div><button type="button" role="switch" aria-label="Compact workspace" aria-checked={preferences.compactMode} className={`settings-switch ${preferences.compactMode ? "on" : ""}`} onClick={() => setPreferences(p => ({ ...p, compactMode: !p.compactMode }))}><span /></button></div>
       </section>
+      <section className="settings-section" id="ai-chat">
+        <div className="settings-section-heading"><div><span>03</span><h2>AI & chat</h2></div><p>Choose the default model provider used for new conversations. Attachments that require Gemini analysis will still use Gemini.</p></div>
+        <div className="settings-card settings-provider-card"><div className="settings-card-copy"><strong>Default AI provider</strong><span>Automatic lets Ozlind choose between Gemini and Groq with fallback when available.</span></div><select aria-label="Default AI provider" value={preferences.preferredProvider} onChange={event => { const preferredProvider = event.target.value as Preferences["preferredProvider"]; setPreferences(p => ({ ...p, preferredProvider })); }}><option value="auto">Automatic</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select></div>
+      </section>
       <section className="settings-section" id="account">
-        <div className="settings-section-heading"><div><span>02</span><h2>Account & profile</h2></div><p>Your local workspace identity on this device.</p></div>
+        <div className="settings-section-heading"><div><span>04</span><h2>Account & profile</h2></div><p>Your local workspace identity on this device.</p></div>
         <div className="settings-card profile-settings-card"><div className="settings-profile-avatar">{displayName.trim().charAt(0).toUpperCase() || "O"}</div><div className="settings-profile-fields"><label htmlFor="display-name">Display name</label><input id="display-name" maxLength={48} value={displayName} onChange={e => setDisplayName(e.target.value)} /><small>{accountUser ? `Signed in as ${accountUser.email}. Your profile is synced with your account.` : "This profile is local to this browser. Sign in to enable cloud-synced conversations."}</small></div><button type="button" className="settings-save-button" onClick={() => void saveProfile()} disabled={accountBusy}>{saved ? <>Saved <OzlindIcon name="oz-check" size={14} /></> : accountBusy ? "Saving…" : "Save profile"}</button></div>
         <div className="settings-account-actions">{accountUser ? <><button type="button" className="settings-danger-button" onClick={() => void signOut()} disabled={accountBusy}>Sign out</button><span>Signed-in access is protected by Supabase Auth and row-level security.</span></> : <><Link href="/login" className="settings-save-button">Sign in or create account <OzlindIcon name="oz-chevron-right" size={14} /></Link><span>Sign in to keep your chats available across devices.</span></>}</div>
         {accountMessage && <p className="settings-account-message" role="status">{accountMessage}</p>}
       </section>
       <section className="settings-section" id="privacy">
-        <div className="settings-section-heading"><div><span>03</span><h2>Privacy & data</h2></div><p>Understand what stays on this browser.</p></div>
+        <div className="settings-section-heading"><div><span>05</span><h2>Privacy & data</h2></div><p>Understand what stays on this browser.</p></div>
         <div className="settings-card data-card"><div className="settings-card-copy"><strong>Conversation history</strong><span>{accountUser ? `${cloudHistoryCount} conversation${cloudHistoryCount === 1 ? "" : "s"} synced to your account across devices.` : `${historyCount} conversation${historyCount === 1 ? "" : "s"} stored locally in this browser. Sign in to enable cloud sync.`}</span></div><button type="button" className="settings-danger-button" onClick={accountUser ? () => void clearCloudHistory() : clearLocalHistory} disabled={accountBusy}>{accountUser ? "Clear cloud history" : "Clear local history"}</button></div>
         <div className="settings-note"><OzlindIcon name="oz-help" size={16} /><p>AI requests are sent to the selected model provider to generate responses. Avoid entering passwords, payment details, or other sensitive information.</p></div>
       </section>
