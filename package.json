@@ -22,9 +22,7 @@
     "@ai-sdk/google": "4.0.128",
     "@ai-sdk/groq": "4.0.87",
     "@supabase/ssr": "^0.8.0",
-    "@supabase/supabase-js": "^2.89.0",
-    "@ai-sdk/anthropic": "^3.0.0",
-    "@ai-sdk/openai": "^3.0.0"
+    "@supabase/supabase-js": "^2.89.0"
   },
   "devDependencies": {
     "@types/node": "26.0.0",
