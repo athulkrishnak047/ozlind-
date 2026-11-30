@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent,
 
 type Role = "user" | "assistant";
 type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; feedback?: "up" | "down"; sources?: { title: string; url: string }[] };
-type Provider = "auto" | "gemini" | "groq";
+type Provider = "auto" | "gemini" | "groq" | "openai" | "anthropic";
 type StreamEvent = { event: string; data: Record<string, unknown> };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string };
 type WorkspaceProject = { id: string; name: string; description: string; instructions: string; project_files: Array<{ id: string; name: string; mime_type: string; content: string }> };
@@ -1259,6 +1259,8 @@ export function ChatWorkspace() {
                   <option value="auto">Auto</option>
                   <option value="gemini">Gemini</option>
                   <option value="groq">Groq</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Claude</option>
                 </select>
                 <button className={`web-search-button ${webSearchEnabled ? "enabled" : ""}`} type="button" onClick={() => setWebSearchEnabled((value) => !value)} disabled={!historyLoaded || isBusy || !!attachment} aria-pressed={webSearchEnabled} title={attachment ? "Remove the attachment to use live web research." : "Use live web research"}>
                   <OzlindIcon name="oz-globe" size={17} />
