@@ -1849,3 +1849,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .conversation-menu{top:calc(100% + 7px)}
 @media(max-width:760px){.history-menu-toggle{opacity:1}.sidebar-footer-nav{margin-top:4px}.history-menu,.conversation-menu{min-width:178px}}
 @media(hover:none){.history-menu-toggle{opacity:1}}
+
+/* Keep conversation menus visible and scrollable in narrow sidebars. */
+.sidebar .recent-chats{min-height:0;overflow-x:hidden;overflow-y:auto;}
+.history-row{flex-wrap:wrap;}
+.history-menu{position:static;top:auto;right:auto;flex:0 0 calc(100% - 34px);width:calc(100% - 34px);min-width:0;margin:2px 0 6px 34px;box-shadow:0 8px 22px rgba(0,0,0,.12);}
+@media(max-width:760px){.sidebar .recent-chats{overflow-x:hidden;overflow-y:auto;}.history-menu{flex-basis:calc(100% - 30px);width:calc(100% - 30px);margin-left:30px;}}
