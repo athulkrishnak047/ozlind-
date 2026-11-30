@@ -1697,3 +1697,123 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .workspace-project-control select{max-width:92px;min-width:72px}
  .topbar{gap:6px}
 }
+
+
+/* Hybrid ChatGPT + Claude workspace refinement — native Ozlind identity. */
+.workspace {
+  height: 100dvh;
+  min-height: 0;
+  background: var(--oz-canvas) !important;
+}
+.sidebar {
+  flex: 0 0 264px;
+  width: 264px;
+  min-width: 0;
+  overflow: hidden;
+  transition: flex-basis .22s ease, width .22s ease, padding .22s ease, border-color .22s ease;
+}
+.workspace.sidebar-collapsed .sidebar {
+  flex-basis: 0;
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-right-color: transparent;
+  visibility: hidden;
+}
+.main-panel { min-width: 0; }
+.topbar {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 60px;
+  gap: 12px;
+  border-bottom-color: var(--oz-line);
+  background: var(--oz-canvas);
+}
+.desktop-sidebar-toggle {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--oz-line);
+  border-radius: 9px;
+  background: var(--oz-surface);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.desktop-sidebar-toggle:hover { border-color: var(--oz-line-strong); background: var(--oz-raised); }
+.desktop-sidebar-toggle span { width: 14px; height: 1.5px; border-radius: 2px; background: var(--oz-muted); }
+.mobile-nav-toggle { display: none; }
+.chat-scroll { scrollbar-width: thin; scrollbar-color: var(--oz-line-strong) transparent; }
+.welcome {
+  width: min(100% - 48px, 760px);
+  min-height: 100%;
+  justify-content: center;
+  padding-top: clamp(30px, 7vh, 76px);
+  padding-bottom: 44px;
+}
+.welcome h1 { max-width: 700px; }
+.suggestion-grid { width: min(100%, 680px); }
+.suggestion-card {
+  min-height: 76px;
+  border-radius: 14px;
+  background: var(--oz-surface);
+}
+.suggestion-card:focus-visible { outline-offset: 3px; }
+.conversation {
+  width: min(100% - 56px, 790px);
+  padding-top: 26px;
+  padding-bottom: 48px;
+}
+.message-row { align-items: flex-start; }
+.message-row.user .message-body {
+  max-width: min(88%, 690px);
+  margin-left: auto;
+}
+.message-row.user .rich-text { line-height: 1.7; }
+.message-row.assistant .message-body { min-width: 0; }
+.rich-text { font-size: 15px; line-height: 1.78; }
+.composer-area {
+  width: min(100% - 48px, 820px);
+  padding-top: 10px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.composer {
+  border-radius: 22px;
+  background: var(--oz-surface);
+  box-shadow: 0 12px 38px rgba(0,0,0,.08);
+}
+.composer textarea { min-height: 48px; font-size: 15px; }
+.composer-disclaimer { margin-top: 8px; color: var(--oz-subtle); font-size: 10px; }
+.message-actions button { border-radius: 8px; }
+.workspace-project-control { flex: 0 1 auto; }
+.workspace-project-control select { min-width: 88px; }
+
+@media (max-width: 900px) {
+  .sidebar { flex-basis: 248px; width: 248px; }
+  .workspace.sidebar-collapsed .sidebar { flex-basis: 0; width: 0; }
+  .topbar { gap: 9px; }
+}
+@media (max-width: 760px) {
+  .desktop-sidebar-toggle { display: none; }
+  .mobile-nav-toggle { display: inline-flex; }
+  .workspace.sidebar-collapsed .sidebar {
+    flex-basis: auto;
+    width: min(86vw, 310px);
+    padding: max(18px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+    border-right-color: var(--oz-line-strong);
+  }
+  .welcome { width: calc(100% - 32px); padding: 24px 0 22px; }
+  .suggestion-grid { width: 100%; }
+  .conversation { width: calc(100% - 34px); padding-top: 18px; padding-bottom: 26px; }
+  .message-row.user .message-body { max-width: 90%; }
+  .composer-area { width: 100%; padding: 8px 12px max(10px,env(safe-area-inset-bottom)); }
+  .composer { border-radius: 20px; }
+}
+@media (max-width: 390px) {
+  .composer-area { padding-inline: 8px; }
+  .topbar { padding-inline: 9px; }
+}
