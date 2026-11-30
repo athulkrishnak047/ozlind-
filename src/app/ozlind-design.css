@@ -1818,3 +1818,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .composer-area { padding-inline: 8px; }
   .topbar { padding-inline: 9px; }
 }
+
+
+/* Organized settings hub: secondary workspaces and model preferences live in Settings. */
+.settings-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.settings-tool-card{display:flex;min-width:0;flex-direction:column;gap:9px;padding:18px;border:1px solid var(--oz-line);border-radius:14px;background:var(--oz-surface);color:var(--oz-text);text-decoration:none;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.settings-tool-card:hover{border-color:var(--oz-line-strong);background:var(--oz-raised);transform:translateY(-2px)}
+.settings-tool-icon{display:grid;width:36px;height:36px;place-items:center;border:1px solid var(--oz-line);border-radius:10px;color:var(--oz-accent)}
+.settings-tool-card strong{font-size:13px;font-weight:650}.settings-tool-card small{min-height:34px;color:var(--oz-subtle);font-size:11px;line-height:1.55}
+.settings-tool-open{display:flex;align-items:center;gap:5px;margin-top:5px;color:var(--oz-muted);font-size:10px;font-weight:600}
+.settings-provider-card select{min-width:160px;min-height:38px;padding:0 11px;border:1px solid var(--oz-line);border-radius:9px;background:var(--oz-raised);color:var(--oz-text);font:inherit;font-size:12px}
+@media(max-width:760px){.settings-tool-grid{grid-template-columns:1fr}.settings-tool-card{padding:14px}.settings-tool-card small{min-height:0}.settings-provider-card{align-items:flex-start;flex-direction:column}.settings-provider-card select{width:100%}}
