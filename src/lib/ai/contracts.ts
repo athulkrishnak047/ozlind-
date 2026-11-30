@@ -5,7 +5,7 @@ export const MAX_TOTAL_CHARS = 24_000;
 
 export type ChatRole = "user" | "assistant";
 export type ChatMessage = { role: ChatRole; content: string };
-export type PreferredProvider = "auto" | "gemini" | "groq" | "openai" | "anthropic";
+export type PreferredProvider = "auto" | "gemini" | "groq";
 
 export type ParsedChatRequest =
   | { ok: true; messages: ChatMessage[]; preferredProvider: PreferredProvider; workspaceContext: string }
@@ -34,7 +34,7 @@ export function parseChatRequest(raw: string): ParsedChatRequest {
   }
 
   const provider = body.provider ?? "auto";
-  if (provider !== "auto" && provider !== "gemini" && provider !== "groq" && provider !== "openai" && provider !== "anthropic") {
+  if (provider !== "auto" && provider !== "gemini" && provider !== "groq") {
     return { ok: false, code: "INVALID_MESSAGES", message: "The selected provider is not supported." };
   }
 
