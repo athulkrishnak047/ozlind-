@@ -1259,8 +1259,6 @@ export function ChatWorkspace() {
                   <option value="auto">Auto</option>
                   <option value="gemini">Gemini</option>
                   <option value="groq">Groq</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="anthropic">Claude</option>
                 </select>
                 <button className={`web-search-button ${webSearchEnabled ? "enabled" : ""}`} type="button" onClick={() => setWebSearchEnabled((value) => !value)} disabled={!historyLoaded || isBusy || !!attachment} aria-pressed={webSearchEnabled} title={attachment ? "Remove the attachment to use live web research." : "Use live web research"}>
                   <OzlindIcon name="oz-globe" size={17} />
