@@ -1170,6 +1170,7 @@ export function ChatWorkspace() {
             <OzlindMark className="mobile-brand-mark" />
             <span>ozlind<span className="mobile-brand-period">.</span></span>
           </Link>
+          <button className="sidebar-collapse-toggle" type="button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}><OzlindIcon name={sidebarCollapsed ? "oz-expand" : "oz-collapse"} size={17} /></button>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>Assistant</strong></div>
           <label className="workspace-project-control"><span>Project</span><select aria-label="Project context" value={activeProjectId} onChange={(event) => chooseProject(event.target.value)}><option value="">No project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
           <div className="topbar-actions">
@@ -1216,7 +1217,7 @@ export function ChatWorkspace() {
                   {conversationMenuId === "active" && <div className="conversation-menu" role="menu" aria-label="Conversation actions">
                     <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); if (activeConversation) renameConversation(activeConversation.id); }}><OzlindIcon name="oz-edit" size={14} /> Rename chat</button>
                     <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); exportConversation(); }}><OzlindIcon name="oz-download" size={14} /> Export as Markdown</button>
-                    <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); clearConversation(); }} disabled={isBusy}><OzlindIcon name="oz-eraser" size={14} /> Clear messages</button>
+                    <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); clearConversation(); }} disabled={isBusy}><OzlindIcon name="oz-close" size={14} /> Clear messages</button>
                     <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); if (activeConversation) void deleteConversation(activeConversation.id); }} disabled={isBusy}><OzlindIcon name="oz-trash" size={14} /> Delete conversation</button>
                   </div>}
                 </div>
