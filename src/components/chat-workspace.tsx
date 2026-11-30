@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { RichText } from "./rich-text";
-import { ThemeToggle } from "./theme-toggle";
 import { CommandPalette } from "./command-palette";
 import { OzlindMark } from "./ozlind-mark";
 import { OzlindIcon } from "./ozlind-icon";
@@ -157,6 +156,26 @@ export function ChatWorkspace() {
     savedMemories,
     memoryEnabled
   ), [activeProject, savedMemories, memoryEnabled]);
+
+  useEffect(() => {
+    const syncProviderPreference = () => {
+      try {
+        const raw = window.localStorage.getItem("ozlind:preferences:v1");
+        const parsed: unknown = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === "object") {
+          const preferred = (parsed as Record<string, unknown>).preferredProvider;
+          if (preferred === "auto" || preferred === "gemini" || preferred === "groq") setProvider(preferred);
+        }
+      } catch { /* Keep the safe automatic provider default. */ }
+    };
+    syncProviderPreference();
+    window.addEventListener("ozlind:preferences-updated", syncProviderPreference);
+    window.addEventListener("storage", syncProviderPreference);
+    return () => {
+      window.removeEventListener("ozlind:preferences-updated", syncProviderPreference);
+      window.removeEventListener("storage", syncProviderPreference);
+    };
+  }, []);
 
   useEffect(() => {
     const syncProfile = (event?: Event) => {
@@ -1062,8 +1081,6 @@ export function ChatWorkspace() {
           <p className="sidebar-label">WORKSPACE</p>
           <Link href="/workspace" className="nav-item active"><OzlindIcon name="oz-sparkles" size={18} /> Assistant</Link>
           <Link href="/projects" className="nav-item"><OzlindIcon name="oz-projects" size={18} /> Projects</Link>
-          <Link href="/artifacts" className="nav-item"><OzlindIcon name="oz-code" size={18} /> Artifacts</Link>
-          <Link href="/memory" className="nav-item"><OzlindIcon name="oz-sparkles" size={18} /> Memory</Link>
           <Link href="/settings" className="nav-item settings-nav-item"><OzlindIcon name="oz-settings" size={18} /> Settings</Link>
         </div>
 
@@ -1116,7 +1133,6 @@ export function ChatWorkspace() {
               <span className="mobile-more-icon"><OzlindIcon name="oz-more-vertical" size={20} /></span>
               <span>Search</span><kbd>Ctrl K</kbd>
             </button>
-            <ThemeToggle />
           </div>
         </header>
 
