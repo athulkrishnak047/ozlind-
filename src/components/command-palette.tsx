@@ -17,12 +17,10 @@ type Props = {
   onClose: () => void;
   onNewChat: () => void;
   onFocusComposer: () => void;
-  onExport: () => void;
-  onClear: () => void;
   onToggleWeb: () => void;
 };
 
-export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onExport, onClear, onToggleWeb }: Props) {
+export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onToggleWeb }: Props) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,9 +29,7 @@ export function CommandPalette({ open, onClose, onNewChat, onFocusComposer, onEx
     { id: "new", label: "Start a new chat", detail: "Create a fresh conversation", icon: "oz-new-chat", shortcut: "N", run: onNewChat },
     { id: "focus", label: "Focus message composer", detail: "Jump to the message input", icon: "oz-edit", shortcut: "M", run: onFocusComposer },
     { id: "web", label: "Toggle web research", detail: "Turn live web search on or off", icon: "oz-globe", run: onToggleWeb },
-    { id: "export", label: "Export conversation", detail: "Download this chat as Markdown", icon: "oz-download", run: onExport },
-    { id: "clear", label: "Clear conversation", detail: "Remove messages from this chat", icon: "oz-trash", run: onClear },
-  ], [onNewChat, onFocusComposer, onToggleWeb, onExport, onClear]);
+  ], [onNewChat, onFocusComposer, onToggleWeb]);
 
   const filtered = commands.filter((command) =>
     (command.label + " " + command.detail).toLowerCase().includes(query.trim().toLowerCase())
