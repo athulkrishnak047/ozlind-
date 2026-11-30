@@ -83,7 +83,7 @@ export async function POST(request: Request): Promise<Response> {
     return jsonFailure(parsed.code, parsed.message, status);
   }
 
-  if (!process.env.GEMINI_API_KEY?.trim() && !process.env.GROQ_API_KEY?.trim()) {
+  if (!process.env.ANTHROPIC_API_KEY?.trim() && !process.env.OPENAI_API_KEY?.trim() && !process.env.GEMINI_API_KEY?.trim() && !process.env.GROQ_API_KEY?.trim()) {
     return jsonFailure("PROVIDERS_NOT_CONFIGURED", "No model runtime is configured for this service.", 503);
   }
 
