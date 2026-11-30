@@ -86,6 +86,7 @@ export function SettingsPanel() {
     document.documentElement.dataset.motion = preferences.reducedMotion ? "reduced" : "full";
     document.documentElement.dataset.density = preferences.compactMode ? "compact" : "comfortable";
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); } catch { /* Optional persistence. */ }
+    window.dispatchEvent(new Event("ozlind:preferences-updated"));
   }, [preferences, preferencesLoaded]);
   async function saveProfile() {
     const name = displayName.trim().slice(0, 48) || "Ozlind user";
@@ -161,9 +162,8 @@ export function SettingsPanel() {
     <section className="settings-content">
       <header className="settings-header"><div><p className="settings-eyebrow">OZLIND / PREFERENCES</p><h1>Settings</h1><p>Make your workspace feel right for the way you work.</p></div></header>
       <section className="settings-section" id="workspace-tools">
-        <div className="settings-section-heading"><div><span>01</span><h2>Workspace tools</h2></div><p>Keep your focused chat area uncluttered. Open these dedicated workspaces when you need them.</p></div>
+        <div className="settings-section-heading"><div><span>01</span><h2>Workspace tools</h2></div><p>Keep the main navigation focused. Open these secondary areas only when you need them.</p></div>
         <div className="settings-tool-grid">
-          <Link href="/projects" className="settings-tool-card"><span className="settings-tool-icon"><OzlindIcon name="oz-projects" size={19} /></span><strong>Projects</strong><small>Organize chats, files and project instructions</small><span className="settings-tool-open">Open workspace <OzlindIcon name="oz-chevron-right" size={14} /></span></Link>
           <Link href="/artifacts" className="settings-tool-card"><span className="settings-tool-icon"><OzlindIcon name="oz-code" size={19} /></span><strong>Artifacts</strong><small>Manage saved documents, code and outputs</small><span className="settings-tool-open">Open workspace <OzlindIcon name="oz-chevron-right" size={14} /></span></Link>
           <Link href="/memory" className="settings-tool-card"><span className="settings-tool-icon"><OzlindIcon name="oz-sparkles" size={19} /></span><strong>Memory</strong><small>Review and control what Ozlind remembers</small><span className="settings-tool-open">Open workspace <OzlindIcon name="oz-chevron-right" size={14} /></span></Link>
         </div>
@@ -176,7 +176,7 @@ export function SettingsPanel() {
       </section>
       <section className="settings-section" id="ai-chat">
         <div className="settings-section-heading"><div><span>03</span><h2>AI & chat</h2></div><p>Choose the default model provider used for new conversations. Attachments that require Gemini analysis will still use Gemini.</p></div>
-        <div className="settings-card settings-provider-card"><div className="settings-card-copy"><strong>Default AI provider</strong><span>Automatic lets Ozlind choose between Gemini and Groq with fallback when available.</span></div><select aria-label="Default AI provider" value={preferences.preferredProvider} onChange={event => { const preferredProvider = event.target.value as Preferences["preferredProvider"]; setPreferences(p => ({ ...p, preferredProvider })); window.dispatchEvent(new Event("ozlind:preferences-updated")); }}><option value="auto">Automatic</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select></div>
+        <div className="settings-card settings-provider-card"><div className="settings-card-copy"><strong>Default AI provider</strong><span>Automatic lets Ozlind choose between Gemini and Groq with fallback when available.</span></div><select aria-label="Default AI provider" value={preferences.preferredProvider} onChange={event => { const preferredProvider = event.target.value as Preferences["preferredProvider"]; setPreferences(p => ({ ...p, preferredProvider })); }}><option value="auto">Automatic</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select></div>
       </section>
       <section className="settings-section" id="account">
         <div className="settings-section-heading"><div><span>04</span><h2>Account & profile</h2></div><p>Your local workspace identity on this device.</p></div>
