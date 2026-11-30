@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent,
 
 type Role = "user" | "assistant";
 type ChatMessage = { id: string; role: Role; content: string; provider?: string; model?: string; fallback?: boolean; feedback?: "up" | "down"; sources?: { title: string; url: string }[] };
-type Provider = "auto" | "gemini" | "groq" | "openai" | "anthropic";
+type Provider = "auto" | "gemini" | "groq";
 type StreamEvent = { event: string; data: Record<string, unknown> };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string };
 type WorkspaceProject = { id: string; name: string; description: string; instructions: string; project_files: Array<{ id: string; name: string; mime_type: string; content: string }> };
