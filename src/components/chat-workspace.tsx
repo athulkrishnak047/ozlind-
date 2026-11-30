@@ -93,6 +93,7 @@ export function ChatWorkspace() {
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
   const messages = useMemo(() => activeConversation?.messages ?? [], [activeConversation]);
@@ -1045,7 +1046,7 @@ export function ChatWorkspace() {
 
   return (
     <>
-      <main className="workspace">
+      <main className={`workspace ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`} aria-label="Workspace navigation">
         <Link className="brand" href="/" aria-label="Ozlind home">
           <OzlindMark className="brand-symbol-svg" />
