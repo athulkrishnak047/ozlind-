@@ -1801,6 +1801,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .desktop-sidebar-toggle { display: none; }
   .mobile-nav-toggle { display: inline-flex; }
   .workspace.sidebar-collapsed .sidebar {
+    visibility: visible;
     flex-basis: auto;
     width: min(86vw, 310px);
     padding: max(18px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
