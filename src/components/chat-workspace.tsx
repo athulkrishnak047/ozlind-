@@ -206,8 +206,17 @@ export function ChatWorkspace() {
         setConversationMenuId("");
       }
     }
+    function closeConversationMenu(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".history-menu, .history-menu-toggle, .conversation-menu, .conversation-menu-trigger")) return;
+      setConversationMenuId("");
+    }
     window.addEventListener("keydown", handleGlobalShortcut);
-    return () => window.removeEventListener("keydown", handleGlobalShortcut);
+    document.addEventListener("pointerdown", closeConversationMenu);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalShortcut);
+      document.removeEventListener("pointerdown", closeConversationMenu);
+    };
   }, []);
 
   useEffect(() => {
