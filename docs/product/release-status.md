@@ -1,73 +1,75 @@
 # Ozlind release status
 
-**Reviewed:** 2026-11-29  
+**Reviewed:** 2026-12-01  
 **Production branch:** `main`  
-**Current main commit:** `63fce6c6cafccc020da9e167be1f47884d652e3b`  
-**Latest production deployment:** READY — `dpl_7LkuBpU27qtTQj6yMB8gtGMX5hus`  
-**Production deployment commit:** `e578de242a1210ae5c040e579fa20d335b53351f`  
-**Production URL:** https://ozlind-ozlind-enterprise.vercel.app  
-**Latest feature release:** PR #22 merged; GitHub Actions quality workflow passed on both the PR head and main merge commit.
+**Current main commit:** `1a6abeeb903d5a28f3b323f58216505c37951968`  
+**GitHub quality run:** [46559981618](https://github.com/athulkrishnak047/ozlind-/actions/runs/46559981618) — completed successfully  
+**Production deployment:** `dpl_4YwZk7PmCEAnzD7pv4gLueSFcP7y` — READY  
+**Production deployment commit:** `1a6abeeb903d5a28f3b323f58216505c37951968`  
+**Canonical production URL:** https://ozlind-zeta.vercel.app  
+**Other production aliases:** https://ozlind-ozlind-enterprise.vercel.app · https://ozlind-git-main-ozlind-enterprise.vercel.app
 
-This document distinguishes code merged to main, CI evidence, database rollout, and production deployment. They are separate release states.
+This document separates merged code, CI verification, deployment readiness, database rollout, and live runtime verification. A READY deployment and green CI do not, by themselves, prove every authenticated workflow works in production.
 
-## Current production baseline
+## Current release
 
-The canonical production alias remains on deployment `dpl_7LkuBpU27qtTQj6yMB8gtGMX5hus`, which is READY for commit `e578de242a1210ae5c040e579fa20d335b53351f`. That deployment does not contain PR #22.
+The latest main commit is deployed to Vercel production and the deployment reports READY. The previous release note incorrectly described the older 2026-11-29 commit and deployment as current; that deployment-limit blocker is superseded by the deployment above.
 
-## Merged and CI-verified capabilities
+PR #27 — [Organize the Ozlind workspace and settings](https://github.com/athulkrishnak047/ozlind-/pull/27) — is merged. The merge includes the organized workspace/settings experience, conversation actions, provider preferences, and icon fixes.
 
-PR #22 — [Add Claude-class Projects, Memory, and Artifacts to Ozlind](https://github.com/athulkrishnak047/ozlind-/pull/22)
+The product baseline also includes the earlier merged capabilities documented below. These are Ozlind implementations using the configured Gemini and Groq providers; they are not a claim of feature or model parity with ChatGPT or Claude.
 
-- Account-owned Projects with scoped project instructions and up to four bounded text/source knowledge files.
-- Project-specific context is associated with each conversation and restored when switching chats.
-- Selected project context is passed to standard chat, live research, and multimodal file-analysis requests.
-- Manually curated personal Memory with an explicit per-account opt-in switch and inspect/edit/delete controls. No saved notes enter model context while memory is disabled.
-- Saved editable Artifacts for documents, code, tables, and diagrams, with editing, preview and Markdown export. Assistant responses can be saved directly as Artifacts.
-- Bounded context serialization and prompt-injection boundaries; project files and saved memory are treated as untrusted reference material.
-- Responsive navigation, private-route crawler exclusions, and settings links.
+## Implemented product baseline
 
-### CI evidence
+- Next.js public landing page and chat workspace.
+- Streaming text chat through Gemini and Groq adapters, with provider preference and fallback behavior.
+- Live research using Gemini Google Search grounding with Groq Compound fallback.
+- Groq Whisper speech-to-text draft flow.
+- Browser-local conversation history and Supabase-backed account/profile and conversation sync.
+- Gemini-backed PDF, image, and short-video understanding.
+- Account-owned Projects with scoped instructions and bounded knowledge files.
+- Explicit opt-in, manually curated Memory with inspect/edit/delete controls.
+- Editable saved Artifacts for documents, code, tables, and diagrams, including preview/export workflows.
+- Workspace navigation, settings, conversation actions, and provider preferences.
+- Bounded request validation, timeouts, output limits, and best-effort per-instance abuse limiting.
+- Lint, strict TypeScript, Vitest, and production-build checks in GitHub Actions.
 
-- PR #22 quality workflow run `46286647990` completed successfully: lint, strict TypeScript, Vitest and production build.
-- Main merge commit `63fce6c6cafccc020da9e167be1f47884d652e3b` quality workflow run `46286777160` completed successfully: lint, strict TypeScript, Vitest and production build.
-- The main branch is therefore code- and CI-verified for this feature increment. This is not a substitute for deployed runtime smoke tests.
+## Verification evidence
 
-### Supabase/security status
+- GitHub Actions run [46559981618](https://github.com/athulkrishnak047/ozlind-/actions/runs/46559981618) for main commit `1a6abeeb903d5a28f3b323f58216505c37951968` completed with conclusion `success`.
+- Vercel production deployment `dpl_4YwZk7PmCEAnzD7pv4gLueSFcP7y` is `READY` and points to the same main commit.
+- Vercel reports the canonical alias `ozlind-zeta.vercel.app` on that deployment.
 
-- Migrations applied: `claude_workspace_capabilities`, `tighten_workspace_data_api_grants`, and `enforce_project_file_limit`.
-- Tables: `projects`, `project_files`, `user_memories`, and `artifacts`; `profiles.memory_enabled` controls personal-memory opt-in.
-- RLS is enabled on all new tables. Project-file policies verify parent-project ownership.
-- Anonymous/PUBLIC privileges are revoked; authenticated access is limited to SELECT/INSERT/UPDATE/DELETE.
-- A database trigger enforces a maximum of four knowledge files per project. Its function is not directly executable by authenticated users.
-- Supabase security advisor returned zero security lints after rollout.
+**Not yet verified in this release review:** authenticated end-to-end smoke tests on the live deployment, cross-account tenant-isolation/IDOR tests, real-device accessibility checks, provider quota/failure drills, and full retention/export/deletion workflows. Do not mark these complete without executing and recording the tests.
 
-### Production deployment blocker
+## Supabase and data security
 
-- Vercel has rejected new preview/production deployments with `api-deployments-free-per-day` (more than 100 deployments in the current daily window).
-- There is no Vercel deployment record for main commit `63fce6c6cafccc020da9e167be1f47884d652e3b`.
-- The previous production deployment remains READY and serves the earlier commit. PR #22 capabilities must not be described as live at the public URL until a deployment for the merged SHA reaches READY and smoke tests pass.
+The earlier release record documented the Projects/Memory/Artifacts migrations, row-level security, owner-scoped policies, least-privilege grants, and a four-file-per-project database limit. This review did not independently re-run Supabase migration inspection, cross-account authorization tests, or the security advisor; treat those earlier checks as historical evidence, not a fresh verification of the current release.
 
-## Remaining feature gaps
+## Known product gaps
 
-- Automatic memory extraction, memory provenance and project sharing/collaboration.
-- Larger binary project knowledge, isolated file parsing, malware scanning and retention/export workflows.
-- Image generation and editing; real-time bidirectional voice.
-- Typed tool registry, permissions, approval checkpoints and audit logs.
-- Sandboxed code execution, durable/parallel/scheduled agent runs.
-- Connectors/MCP/plugins, developer APIs, user-level quotas, billing, teams and enterprise administration.
-- Artifact versions, advanced interactive visuals and collaborative editing.
-- Global SLO monitoring, alerting and full real-device/accessibility verification.
+- Real-time bidirectional voice, interruption handling, and playback controls.
+- Image generation and editing.
+- Automatic memory extraction and memory provenance.
+- Project sharing/collaboration and richer binary knowledge-file support.
+- Typed tool registry, permission grants, approval checkpoints, and audit logs.
+- Sandboxed code execution and durable/parallel/scheduled agent runs.
+- Broad connectors/MCP/plugins and a documented public developer API.
+- User-level quotas, billing, teams, and enterprise administration.
+- Artifact version history and collaborative editing.
+- Global SLO monitoring, alerting, load testing, and full real-device/accessibility verification.
 
-## Next production release gates
+## Next release gates
 
-1. Create a Vercel deployment for main commit `63fce6c6cafccc020da9e167be1f47884d652e3b` after the daily deployment limit clears.
-2. Verify the deployment reaches READY and resolves to the canonical production alias.
-3. Smoke-test project create/edit/delete, four-file enforcement and project isolation across conversations.
-4. Verify Memory disabled/enabled behavior through actual chat, research and multimodal requests.
-5. Smoke-test Artifact create/edit/preview/export/delete and save-from-chat.
-6. Run authenticated cross-account RLS/IDOR tests for all new tables.
-7. Complete retention/export/deletion, privacy/terms, operational monitoring, and accessibility/device checks before broad public launch.
+1. Run authenticated production smoke tests for sign-in, chat streaming, research, uploads, Projects, Memory, Artifacts, settings, and conversation actions.
+2. Run cross-account RLS/IDOR tests for every account-owned table and verify account deletion/export behavior.
+3. Test Gemini/Groq missing-key, quota, timeout, malformed-response, cancellation, and fallback paths.
+4. Test mobile layout, keyboard/screen-reader flows, reduced motion, and low-bandwidth behavior on real devices.
+5. Add redacted operational telemetry, alerting, and a tested rollback runbook.
+6. Prioritize the next complete vertical slice from the platform roadmap; do not mark planned features complete until tests and deployment verification pass.
 
 ## Go / no-go
 
-Ozlind now has Projects, manually curated opt-in Memory and editable Artifacts merged to main, with green CI and Supabase RLS/least-privilege controls. The current production URL is still on the previous READY deployment because Vercel deployment creation is rate-limited. Do not announce these new screens as live until the new main SHA is deployed and smoke-tested. Ozlind is not a 100% Claude clone: long-running/parallel/scheduled agents, connectors, browser/computer control, broad tool execution, two-way voice, image generation and other platform features remain to be built.
+**Status: deployed and CI-verified; not yet fully public-launch certified.**
+
+The current main commit is live on the Vercel production deployment and GitHub quality checks pass. Ozlind has a substantial chat/workspace foundation, but it is not a 100% ChatGPT/Claude clone and should not be marketed as one. Proprietary models and private infrastructure cannot be cloned; the goal is an original Ozlind product with comparable workflow quality, built on the allowed Gemini and Groq providers.
