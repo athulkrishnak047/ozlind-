@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { parseMarkdown, type ChartSpec, type FlowchartSpec, type MarkdownBlock } from "@/lib/markdown";
 import { OzlindIcon } from "./ozlind-icon";
 
@@ -135,6 +135,7 @@ function CodeBlock({ block }: { block: Extract<MarkdownBlock, { kind: "code" }> 
 }
 
 function FlowchartView({ flowchart }: { flowchart: FlowchartSpec }) {
+  const markerId = "oz-flow-arrow-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const width = 480, nodeWidth = 250, nodeHeight = 54, gap = 52;
   const height = 42 + flowchart.nodes.length * (nodeHeight + gap);
   const positions = new Map(flowchart.nodes.map((node, index) => [node.id, { x: (width - nodeWidth) / 2, y: 24 + index * (nodeHeight + gap) }]));
@@ -142,14 +143,14 @@ function FlowchartView({ flowchart }: { flowchart: FlowchartSpec }) {
     {flowchart.title && <figcaption className="rich-chart-title">{flowchart.title}</figcaption>}
     <div className="rich-flowchart-scroll">
       <svg viewBox={"0 0 " + width + " " + height} role="img" aria-label={"Flowchart: " + flowchart.nodes.map((node) => node.label).join(", ")}>
-        <defs><marker id="oz-flow-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" className="flow-arrow-head" /></marker></defs>
+        <defs><marker id={markerId} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" className="flow-arrow-head" /></marker></defs>
         {flowchart.edges.map((edge, index) => {
           const from = positions.get(edge.from), to = positions.get(edge.to);
           if (!from || !to) return null;
           const x1 = from.x + nodeWidth / 2, y1 = from.y + nodeHeight;
           const x2 = to.x + nodeWidth / 2, y2 = to.y;
           return <g key={index}>
-            <path d={"M " + x1 + " " + y1 + " L " + x2 + " " + (y2 - 5)} className="flow-edge" markerEnd="url(#oz-flow-arrow)" />
+            <path d={"M " + x1 + " " + y1 + " L " + x2 + " " + (y2 - 5)} className="flow-edge" markerEnd={"url(#" + markerId + ")"} />
             {edge.label && <text x={x1 + 12} y={(y1 + y2) / 2} className="flow-edge-label">{edge.label}</text>}
           </g>;
         })}
