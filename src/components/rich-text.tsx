@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { createElement, useId, useState, type ReactNode } from "react";
 import { parseMarkdown, type ChartSpec, type FlowchartSpec, type MarkdownBlock } from "@/lib/markdown";
 import { OzlindIcon } from "./ozlind-icon";
 
@@ -31,18 +31,21 @@ function readMathGroup(source: string, start: number): [string, number] {
   return [source.slice(begin, depth === 0 ? index - 1 : index), index];
 }
 
+function mathElement(tag: string, props: Record<string, unknown> | null, ...children: ReactNode[]): ReactNode {
+  return createElement(tag, props, ...children);
+}
 function parseMathSequence(source: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   let index = 0;
   while (index < source.length) {
     const char = source[index];
-    if (char === " ") { nodes.push(<mspace width="0.25em" key={index} />); index += 1; continue; }
+    if (char === " ") { nodes.push(mathElement("mspace", { width: "0.25em", key: index })); index += 1; continue; }
     if (char === "^" || char === "_") {
       const [group, next] = readMathGroup(source, index + 1);
-      const base = nodes.pop() ?? <mi />;
+      const base = nodes.pop() ?? mathElement("mi", null, "");
       nodes.push(char === "^"
-        ? <msup key={index}>{base}<mrow>{parseMathSequence(group)}</mrow></msup>
-        : <msub key={index}>{base}<mrow>{parseMathSequence(group)}</mrow></msub>);
+        ? mathElement("msup", { key: index }, base, mathElement("mrow", null, ...parseMathSequence(group)))
+        : mathElement("msub", { key: index }, base, mathElement("mrow", null, ...parseMathSequence(group))));
       index = next; continue;
     }
     if (char === "\\") {
@@ -52,46 +55,55 @@ function parseMathSequence(source: string): ReactNode[] {
       if (command === "frac") {
         const [numerator, afterNumerator] = readMathGroup(source, end);
         const [denominator, afterDenominator] = readMathGroup(source, afterNumerator);
-        nodes.push(<mfrac key={index}><mrow>{parseMathSequence(numerator)}</mrow><mrow>{parseMathSequence(denominator)}</mrow></mfrac>);
+        nodes.push(mathElement("mfrac", { key: index },
+          mathElement("mrow", null, ...parseMathSequence(numerator)),
+          mathElement("mrow", null, ...parseMathSequence(denominator))));
         index = afterDenominator; continue;
       }
       if (command === "sqrt") {
         const [inside, next] = readMathGroup(source, end);
-        nodes.push(<msqrt key={index}><mrow>{parseMathSequence(inside)}</mrow></msqrt>);
+        nodes.push(mathElement("msqrt", { key: index }, mathElement("mrow", null, ...parseMathSequence(inside))));
         index = next; continue;
       }
       if (command === "text" || command === "mathrm" || command === "mathbf") {
         const [inside, next] = readMathGroup(source, end);
-        nodes.push(command === "text" ? <mtext key={index}>{inside}</mtext> : <mi key={index} mathvariant={command === "mathbf" ? "bold" : "normal"}>{inside}</mi>);
+        nodes.push(command === "text"
+          ? mathElement("mtext", { key: index }, inside)
+          : mathElement("mi", { key: index, mathvariant: command === "mathbf" ? "bold" : "normal" }, inside));
         index = next; continue;
       }
       if (mathSymbols[command]) {
-        nodes.push(/[a-zA-Z]/.test(mathSymbols[command][0]) ? <mi key={index}>{mathSymbols[command]}</mi> : <mo key={index}>{mathSymbols[command]}</mo>);
+        nodes.push(/[a-zA-Z]/.test(mathSymbols[command][0])
+          ? mathElement("mi", { key: index }, mathSymbols[command])
+          : mathElement("mo", { key: index }, mathSymbols[command]));
         index = end; continue;
       }
-      nodes.push(<mtext key={index}>{command}</mtext>);
+      nodes.push(mathElement("mtext", { key: index }, command));
       index = Math.max(end, index + 1); continue;
     }
     if (/[0-9]/.test(char)) {
       let end = index + 1;
       while (end < source.length && /[0-9.,]/.test(source[end])) end += 1;
-      nodes.push(<mn key={index}>{source.slice(index, end)}</mn>); index = end; continue;
+      nodes.push(mathElement("mn", { key: index }, source.slice(index, end))); index = end; continue;
     }
     if (/[a-zA-Z]/.test(char)) {
       let end = index + 1;
       while (end < source.length && /[a-zA-Z]/.test(source[end])) end += 1;
-      nodes.push(<mi key={index}>{source.slice(index, end)}</mi>); index = end; continue;
+      nodes.push(mathElement("mi", { key: index }, source.slice(index, end))); index = end; continue;
     }
-    nodes.push(/[=+\-*/(){}\[\],.:<>|]/.test(char) ? <mo key={index}>{char === "*" ? "×" : char}</mo> : <mtext key={index}>{char}</mtext>);
+    nodes.push(/[=+\-*/(){}\[\],.:<>|]/.test(char)
+      ? mathElement("mo", { key: index }, char === "*" ? "×" : char)
+      : mathElement("mtext", { key: index }, char));
     index += 1;
   }
   return nodes;
 }
-
 function MathExpression({ expression, display = false }: { expression: string; display?: boolean }) {
-  return <math className={display ? "rich-math rich-math-display" : "rich-math"} display={display ? "block" : "inline"} aria-label={expression}>
-    <mrow>{parseMathSequence(expression.replace(/\\left|\\right/g, "").trim())}</mrow>
-  </math>;
+  return mathElement("math", {
+    className: display ? "rich-math rich-math-display" : "rich-math",
+    display: display ? "block" : "inline",
+    "aria-label": expression
+  }, mathElement("mrow", null, ...parseMathSequence(expression.replace(/\\left|\\right/g, "").trim())));
 }
 
 function InlineContent({ value }: { value: string }) {
