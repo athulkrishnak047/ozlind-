@@ -4,7 +4,7 @@ import type { SVGProps } from "react";
 
 export const OZLIND_ICON_NAMES = [
   "oz-logo", "oz-logo-small", "oz-logo-text", "oz-model-flash", "oz-model-pro", "oz-model-max", "oz-avatar",
-  "oz-new-chat", "oz-search", "oz-library", "oz-history", "oz-star", "oz-star-fill", "oz-folder", "oz-projects", "oz-gpts", "oz-video", "oz-artifacts", "oz-code", "oz-image", "oz-trash", "oz-archive",
+  "oz-new-chat", "oz-search", "oz-library", "oz-history", "oz-star", "oz-star-fill", "oz-folder", "oz-projects", "oz-gpts", "oz-video", "oz-artifacts", "oz-code", "oz-image", "oz-trash", "oz-eraser", "oz-archive",
   "oz-attach", "oz-mic", "oz-send", "oz-send-outline", "oz-stop", "oz-copy", "oz-check", "oz-like", "oz-dislike", "oz-regenerate", "oz-edit", "oz-share", "oz-download", "oz-sparkles", "oz-thinking", "oz-voice-wave", "oz-globe", "oz-bookmark", "oz-pin",
   "oz-chevron-down", "oz-chevron-up", "oz-chevron-left", "oz-chevron-right", "oz-menu", "oz-close", "oz-more", "oz-more-vertical", "oz-expand", "oz-collapse", "oz-notification",
   "oz-settings", "oz-upgrade", "oz-crown", "oz-key", "oz-shield", "oz-user", "oz-logout", "oz-help", "oz-moon", "oz-sun", "oz-language"

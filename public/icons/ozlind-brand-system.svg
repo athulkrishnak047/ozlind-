@@ -22,6 +22,7 @@
   <symbol id="oz-code" viewBox="0 0 24 24"><path d="M8 6 L2 12 L8 18 M16 6 L22 12 L16 18 M13 3 L11 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="oz-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M21 15 L15 9 L3 20" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="oz-trash" viewBox="0 0 24 24"><path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="oz-eraser" viewBox="0 0 24 24"><path d="M7.5 4.5 L19.5 16.5 L13.5 22.5 H7.5 L1.5 16.5 Z M7.5 4.5 L13.5 10.5 M13.5 22.5 L19.5 16.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="oz-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 8 V20 H19 V8 M10 12 H14" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <!-- Chat controls and message actions -->
   <symbol id="oz-attach" viewBox="0 0 24 24"><path d="M12 5 V19 M5 12 H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
