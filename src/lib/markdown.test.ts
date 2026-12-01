@@ -11,11 +11,26 @@ describe("parseMarkdown", () => {
   });
 
   it("preserves fenced code and its language label", () => {
-    expect(parseMarkdown("Before\n\n```ts\nconst answer = 42;\n```\nAfter")).toEqual([
+    const fence = "\x60\x60\x60";
+    expect(parseMarkdown("Before\n\n" + fence + "ts\nconst answer = 42;\n" + fence + "\nAfter")).toEqual([
       { kind: "paragraph", text: "Before" },
       { kind: "code", language: "ts", code: "const answer = 42;" },
       { kind: "paragraph", text: "After" }
     ]);
+  });
+
+  it("parses markdown tables into safe text cells", () => {
+    expect(parseMarkdown("| Plan | Price |\n| --- | ---: |\n| Basic | Free |")).toEqual([
+      { kind: "table", headers: ["Plan", "Price"], rows: [["Basic", "Free"]] }
+    ]);
+  });
+
+  it("parses validated chart data and rejects invalid chart payloads as code", () => {
+    const fence = "\x60\x60\x60";
+    expect(parseMarkdown(fence + "chart\n{\"type\":\"bar\",\"title\":\"Usage\",\"data\":[{\"label\":\"Jan\",\"value\":4}]}\n" + fence)).toEqual([
+      { kind: "chart", chart: { type: "bar", title: "Usage", data: [{ label: "Jan", value: 4 }] } }
+    ]);
+    expect(parseMarkdown(fence + "chart\n{\"type\":\"bar\",\"data\":[{\"label\":\"bad\",\"value\":\"NaN\"}]}\n" + fence)[0].kind).toBe("code");
   });
 
   it("parses ordered lists, quotes, and rules", () => {
