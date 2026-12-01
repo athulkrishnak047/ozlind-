@@ -3,7 +3,7 @@ import { parseMarkdown } from "./markdown";
 
 describe("parseMarkdown", () => {
   it("parses headings, paragraphs, and lists", () => {
-    expect(parseMarkdown("# Title\nA paragraph.\n\n- first\n- second")).toEqual([
+    expect(parseMarkdown("# Title\\nA paragraph.\\n\\n- first\\n- second")).toEqual([
       { kind: "heading", level: 1, text: "Title" },
       { kind: "paragraph", text: "A paragraph." },
       { kind: "unordered-list", items: ["first", "second"] }
@@ -11,17 +11,30 @@ describe("parseMarkdown", () => {
   });
 
   it("preserves fenced code and its language label", () => {
-    expect(parseMarkdown("Before\n\n```ts\nconst answer = 42;\n```\nAfter")).toEqual([
+    expect(parseMarkdown("Before\\n\\n```ts\\nconst answer = 42;\\n```\\nAfter")).toEqual([
       { kind: "paragraph", text: "Before" },
       { kind: "code", language: "ts", code: "const answer = 42;" },
       { kind: "paragraph", text: "After" }
     ]);
   });
 
+  it("parses markdown tables into safe text cells", () => {
+    expect(parseMarkdown("| Plan | Price |\\n| --- | ---: |\\n| Basic | Free |")).toEqual([
+      { kind: "table", headers: ["Plan", "Price"], rows: [["Basic", "Free"]] }
+    ]);
+  });
+
+  it("parses validated chart data and rejects invalid chart payloads as code", () => {
+    expect(parseMarkdown('```chart\\n{"type":"bar","title":"Usage","data":[{"label":"Jan","value":4}]}\\n```')).toEqual([
+      { kind: "chart", chart: { type: "bar", title: "Usage", data: [{ label: "Jan", value: 4 }] } }
+    ]);
+    expect(parseMarkdown('```chart\\n{"type":"bar","data":[{"label":"bad","value":"NaN"}]}\\n```')[0].kind).toBe("code");
+  });
+
   it("parses ordered lists, quotes, and rules", () => {
-    expect(parseMarkdown("1. first\n2. second\n\n> quoted\n> line\n\n---")).toEqual([
+    expect(parseMarkdown("1. first\\n2. second\\n\\n> quoted\\n> line\\n\\n---")).toEqual([
       { kind: "ordered-list", items: ["first", "second"] },
-      { kind: "quote", text: "quoted\nline" },
+      { kind: "quote", text: "quoted\\nline" },
       { kind: "rule" }
     ]);
   });
