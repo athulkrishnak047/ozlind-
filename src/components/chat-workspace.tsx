@@ -208,7 +208,7 @@ export function ChatWorkspace() {
     }
     function closeConversationMenu(event: PointerEvent) {
       const target = event.target;
-      if (target instanceof Element && target.closest(".history-menu, .history-menu-toggle, .conversation-menu, .conversation-menu-trigger")) return;
+      if (target instanceof Element && target.closest(".history-menu, .history-menu-toggle, .conversation-menu, .conversation-menu-trigger, .message-overflow-menu, .message-overflow-trigger")) return;
       setConversationMenuId("");
     }
     window.addEventListener("keydown", handleGlobalShortcut);
@@ -1256,13 +1256,23 @@ export function ChatWorkspace() {
                         <button type="button" onClick={() => rateMessage(message, "down")} aria-label="Bad response" title="Bad response" aria-pressed={message.feedback === "down"}><OzlindIcon name="oz-dislike" size={15} /></button>
                         <button type="button" onClick={() => void shareMessage(message)} aria-label="Share response" title="Share response"><OzlindIcon name="oz-share" size={15} />Share</button>
                         <button type="button" onClick={() => void saveAsArtifact(message)} aria-label="Save as editable Artifact" title="Save as editable Artifact" aria-pressed={savedArtifactIds.includes(message.id)}><OzlindIcon name={savedArtifactIds.includes(message.id) ? "oz-check" : "oz-code"} size={15} />{savedArtifactIds.includes(message.id) ? "Saved" : "Save as Artifact"}</button>
-                        <button type="button" onClick={() => deleteMessage(message)} aria-label="Delete message" title="Delete message"><OzlindIcon name="oz-trash" size={15} /></button>
+                        <div className="message-overflow">
+                          <button type="button" className="message-overflow-trigger" onClick={() => setConversationMenuId((current) => current === ("message:" + message.id) ? "" : ("message:" + message.id))} disabled={isBusy} aria-label="More message actions" aria-haspopup="menu" aria-expanded={conversationMenuId === ("message:" + message.id)} title="More actions"><OzlindIcon name="oz-more-vertical" size={16} /></button>
+                          {conversationMenuId === ("message:" + message.id) && <div className="message-overflow-menu" role="menu" aria-label="Message actions">
+                            <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); deleteMessage(message); }}><OzlindIcon name="oz-trash" size={14} /> Delete message</button>
+                          </div>}
+                        </div>
                       </div>
                     )}
                     {message.role === "user" && !isBusy && (
                       <div className="message-actions" aria-label="Your message actions">
                         <button type="button" onClick={() => editMessage(message, index)} aria-label="Edit message" title="Edit message"><OzlindIcon name="oz-edit" size={15} />Edit</button>
-                        <button type="button" onClick={() => deleteMessage(message)} aria-label="Delete message" title="Delete message"><OzlindIcon name="oz-trash" size={15} />Delete</button>
+                        <div className="message-overflow">
+                          <button type="button" className="message-overflow-trigger" onClick={() => setConversationMenuId((current) => current === ("message:" + message.id) ? "" : ("message:" + message.id))} disabled={isBusy} aria-label="More message actions" aria-haspopup="menu" aria-expanded={conversationMenuId === ("message:" + message.id)} title="More actions"><OzlindIcon name="oz-more-vertical" size={16} /></button>
+                          {conversationMenuId === ("message:" + message.id) && <div className="message-overflow-menu" role="menu" aria-label="Message actions">
+                            <button type="button" role="menuitem" onClick={() => { setConversationMenuId(""); deleteMessage(message); }}><OzlindIcon name="oz-trash" size={14} /> Delete message</button>
+                          </div>}
+                        </div>
                       </div>
                     )}
                   </div>
