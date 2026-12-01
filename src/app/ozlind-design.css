@@ -1862,3 +1862,67 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 /* Consistent primary navigation across secondary workspace pages. */
 .feature-nav-current{display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;background:var(--oz-accent-soft);color:var(--oz-text);font-size:12px;font-weight:650}
+
+
+/* Chat-first experience refinement: calm, flat theme surfaces and readable message flow. */
+html[data-theme="dark"] body,
+html[data-theme="dark"] .workspace,
+html[data-theme="dark"] .main-panel,
+html[data-theme="dark"] .chat-scroll { background: #000 !important; }
+html[data-theme="light"] body,
+html[data-theme="light"] .workspace,
+html[data-theme="light"] .main-panel,
+html[data-theme="light"] .chat-scroll { background: #fff !important; }
+.workspace::before,.workspace::after { display:none !important; animation:none !important; }
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .topbar { background:#000 !important; border-color:rgba(255,255,255,.12); }
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .topbar { background:#fff !important; border-color:rgba(0,0,0,.12); }
+html[data-theme="dark"] .composer,
+html[data-theme="dark"] .suggestion-card,
+html[data-theme="dark"] .history-search,
+html[data-theme="dark"] .conversation-tools .conversation-menu-trigger { background:#090909 !important; color:#f5f5f5; }
+html[data-theme="light"] .composer,
+html[data-theme="light"] .suggestion-card,
+html[data-theme="light"] .history-search,
+html[data-theme="light"] .conversation-tools .conversation-menu-trigger { background:#fff !important; color:#111; }
+html[data-theme="dark"] .welcome-copy,
+html[data-theme="dark"] .message-content,
+html[data-theme="dark"] .rich-text { color:#e5e5e5; }
+html[data-theme="light"] .welcome-copy,
+html[data-theme="light"] .message-content,
+html[data-theme="light"] .rich-text { color:#222; }
+html[data-theme="dark"] .welcome h1,
+html[data-theme="dark"] .message-meta strong { color:#f5f5f5; }
+html[data-theme="light"] .welcome h1,
+html[data-theme="light"] .message-meta strong { color:#111; }
+html[data-theme="dark"] .welcome h1 span { color:#b3a6ff; background:none; }
+html[data-theme="light"] .welcome h1 span { color:#6250cf; background:none; }
+html[data-theme="dark"] .suggestion-card strong { color:#f2f2f2; }
+html[data-theme="light"] .suggestion-card strong { color:#171717; }
+html[data-theme="dark"] .suggestion-card small { color:#aaa; }
+html[data-theme="light"] .suggestion-card small { color:#666; }
+html[data-theme="dark"] .composer textarea { color:#f5f5f5; }
+html[data-theme="light"] .composer textarea { color:#111; }
+html[data-theme="dark"] .composer textarea::placeholder { color:#888; }
+html[data-theme="light"] .composer textarea::placeholder { color:#777; }
+html[data-theme="dark"] .message-row.user .message-body { background:#171717; color:#f5f5f5; }
+html[data-theme="light"] .message-row.user .message-body { background:#f2f2f2; color:#111; }
+.message-row.user .message-body { padding:12px 16px; border-radius:20px; }
+.message-row.assistant .message-body { padding:2px 0; }
+.message-row { gap:14px; margin:24px 0 30px; }
+.message-actions { flex-wrap:wrap; gap:5px 13px; }
+.message-actions button { display:inline-flex; min-height:30px; align-items:center; gap:5px; padding:4px 6px; border-radius:7px; color:var(--oz-subtle); }
+.message-actions button:hover { background:var(--oz-raised); color:var(--oz-text); }
+.message-sources { display:flex; flex-direction:column; gap:7px; margin-top:14px; padding:12px; border:1px solid var(--oz-line); border-radius:12px; }
+.message-sources a { color:var(--oz-accent); font-size:12px; overflow-wrap:anywhere; }
+.composer-area { background:var(--oz-canvas); }
+.composer { border:1px solid var(--oz-line-strong); }
+.send-button { border-radius:50%; }
+@media(max-width:760px) {
+  .message-row.user .message-body { max-width:calc(100% - 4px); }
+  .message-row { gap:9px; margin:19px 0 24px; }
+  .message-avatar { flex-basis:27px; width:27px; height:27px; }
+  .message-actions button { min-height:34px; }
+  .composer { border-radius:18px; }
+}
