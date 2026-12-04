@@ -1,3 +1,4 @@
+import { rejectCrossSiteRequest } from "@/lib/http/origin";
 import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
 import { isSupportedAttachmentSignature, SUPPORTED_ATTACHMENT_TYPES } from "@/lib/ai/attachments";
 import { parseChatRequest } from "@/lib/ai/contracts";
@@ -41,7 +42,20 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!await consumeAiRateLimit(getRequestClientKey(request))) {
+  const crossSiteRejection = rejectCrossSiteRequest(request);
+  if (crossSiteRejection) return crossSiteRejection;
+
+  let rateLimitAllowed: boolean;
+  try {
+    rateLimitAllowed = await consumeAiRateLimit(getRequestClientKey(request));
+  } catch {
+    return jsonFailure(
+      "RATE_LIMIT_UNAVAILABLE",
+      "Shared request protection is temporarily unavailable. Please try again later.",
+      503
+    );
+  }
+  if (!rateLimitAllowed) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
     return response;

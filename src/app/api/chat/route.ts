@@ -1,3 +1,4 @@
+import { rejectCrossSiteRequest } from "@/lib/http/origin";
 import type { ModelMessage } from "ai";
 import { createRequestId, hasJsonContentType, jsonFailure } from "@/lib/http";
 import { consumeAiRateLimit, getRequestClientKey } from "@/lib/ai/access";
@@ -52,7 +53,20 @@ function toPublicEvent(event: OzlindEngineEvent): { name: string; data: Record<s
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!await consumeAiRateLimit(getRequestClientKey(request))) {
+  const crossSiteRejection = rejectCrossSiteRequest(request);
+  if (crossSiteRejection) return crossSiteRejection;
+
+  let rateLimitAllowed: boolean;
+  try {
+    rateLimitAllowed = await consumeAiRateLimit(getRequestClientKey(request));
+  } catch {
+    return jsonFailure(
+      "RATE_LIMIT_UNAVAILABLE",
+      "Shared request protection is temporarily unavailable. Please try again later.",
+      503
+    );
+  }
+  if (!rateLimitAllowed) {
     const response = jsonFailure("RATE_LIMITED", "Too many requests. Please wait and try again.", 429);
     response.headers.set("Retry-After", "60");
     return response;
